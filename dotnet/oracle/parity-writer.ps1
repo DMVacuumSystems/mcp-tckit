@@ -234,7 +234,8 @@ $fbCode     = New-Code 'fb.st'      "FUNCTION_BLOCK FB_Parity`nVAR`n    nCount :
 $gvlCode    = New-Code 'gvl.st'     "{attribute 'qualified_only'}`nVAR_GLOBAL`n    gActive : BOOL;`nEND_VAR"
 $dutCode    = New-Code 'dut.st'     "TYPE ST_Parity :`nSTRUCT`n    a : INT;`n    b : LREAL;`nEND_STRUCT`nEND_TYPE"
 $methodCode = New-Code 'method.st'  "METHOD Step : BOOL`nVAR_INPUT`n    dt : LREAL;`nEND_VAR`nStep := TRUE;"
-$getCode    = New-Code 'get.st'     "Value := nCount;"
+$actionCode = New-Code 'action.st'  "nCount := 0;"
+$getCode    = New-Code 'get.st'    "Value := nCount;"
 $setCode    = New-Code 'set.st'     "nCount := Value;"
 $newDecl    = New-Code 'decl.st'    "FUNCTION_BLOCK FB_Parity`nVAR_INPUT`n    bEnable : BOOL;`nEND_VAR`nVAR`n    nCount : INT;`n    bDone : BOOL;`nEND_VAR"
 $newImpl    = New-Code 'impl.st'    "nCount := nCount + 2;`nbDone := nCount > 10;"
@@ -273,6 +274,9 @@ $sequence = @(
     @{ Label = 'add-gvl';                          Args = @('add-gvl', 'GVL_Parity', "@$gvlCode", '--plc', $plc) },
     @{ Label = 'add-dut';                          Args = @('add-dut', 'ST_Parity', "@$dutCode", '--kind', 'struct', '--plc', $plc) },
     @{ Label = 'add-method';                       Args = @('add-method', 'FB_Parity', 'Step', "@$methodCode", '--plc', $plc) },
+    # 'Stop' sorts between 'Step' and 'Value': XAE orders members by name but the xml writer
+    # still appends (bench/findings/2026-12-21-xae-pou-member-ordering.md).
+    @{ Label = 'add-action';                       Args = @('add-action', 'FB_Parity', 'Stop',   "@$actionCode", '--plc', $plc) },
     @{ Label = 'add-property';                     Args = @('add-property', 'FB_Parity', 'Value', 'INT', '--get', "@$getCode", '--set', "@$setCode", '--plc', $plc) },
     @{ Label = 'add-variable';                     Args = @('add-variable', 'FB_Parity', 'VAR_INPUT', 'bEnable : BOOL;', '--plc', $plc) },
     @{ Label = 'update-pou-declaration';           Args = @('update-pou-declaration', 'FB_Parity', "@$newDecl", '--plc', $plc) },

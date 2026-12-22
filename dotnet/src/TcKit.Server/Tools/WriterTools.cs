@@ -64,6 +64,14 @@ public sealed class WriterTools(IProjectWriter writer, IPermissionGate gate)
         string pouName, string methodName, string code, string plcName = "", CancellationToken cancellationToken = default)
         => Run(() => writer.AddMethodAsync(pouName, methodName, code, Optional(plcName), cancellationToken));
 
+    [McpServerTool(Name = "AddAction")]
+    [Description("Add an action to an existing FUNCTION_BLOCK or PROGRAM. code is the action body: "
+        + "ST statements only, with no ACTION header and no VAR blocks (an action uses its owner's "
+        + "variables; add any it needs to the POU with AddVariable). Empty code creates an empty action.")]
+    public Task<string> AddAction(
+        string pouName, string actionName, string code = "", string plcName = "", CancellationToken cancellationToken = default)
+        => Run(() => writer.AddActionAsync(pouName, actionName, code, Optional(plcName), cancellationToken));
+
     [McpServerTool(Name = "AddProperty")]
     [Description("Add a property to an existing POU. Supply getterCode and/or setterCode (at least "
         + "one); each is the accessor body, optionally preceded by a local VAR block, with no "

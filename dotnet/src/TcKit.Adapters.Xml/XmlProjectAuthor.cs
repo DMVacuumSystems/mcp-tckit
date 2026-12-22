@@ -113,6 +113,21 @@ internal static class XmlProjectAuthor
         return Ok(("pou_name", pouName), ("method_name", methodName), ("plc_name", ctx.PlcName));
     }
 
+    public static Result AddAction(SolutionContext ctx, string pouName, string actionName, string code)
+    {
+        ActionRules.EnsureBodyOnly(code, actionName);
+        var file = LoadPou(ctx, pouName);
+        ActionRules.EnsureOwnerAcceptsActions(file.DetectedPouType, pouName);
+        if (file.FindMember(actionName) is not null)
+        {
+            throw new InvalidOperationException($"Item '{actionName}' already exists on POU '{pouName}'.");
+        }
+
+        file.AddAction(actionName, code);
+        file.Save();
+        return Ok(("pou_name", pouName), ("action_name", actionName), ("plc_name", ctx.PlcName));
+    }
+
     public static Result AddProperty(
         SolutionContext ctx, string pouName, string propertyName, string returnType,
         string? getterCode, string? setterCode)

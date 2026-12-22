@@ -43,6 +43,13 @@ public interface IProjectWriter
         string pouName, string methodName, string code, string? plcName, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Add an action to an existing FUNCTION_BLOCK or PROGRAM. code is the action body: ST
+    /// statements only, no ACTION header or VAR blocks (actions use their owner's variables).
+    /// </summary>
+    Task<Result> AddActionAsync(
+        string pouName, string actionName, string code, string? plcName, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Add a property to an existing POU. Supply getterCode and/or setterCode (at least one);
     /// each is the accessor body, optionally preceded by a local VAR block (no PROPERTY header).
     /// </summary>

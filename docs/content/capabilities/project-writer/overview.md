@@ -22,6 +22,7 @@ Three tools need XAE machinery and fail with a clear error on the xml backend: `
 | `AddGvl(name, code, parentFolder?)` | Declaration-only VAR_GLOBAL block |
 | `AddDut(name, code, dutKind?)` | `struct` \| `enum` \| `union`; full TYPE source |
 | `AddMethod(pouName, methodName, code)` | Full source including METHOD header |
+| `AddAction(pouName, actionName, code?)` | FUNCTION_BLOCK or PROGRAM only; ST statements only, no ACTION header or VAR blocks (an action uses its owner's variables) |
 | `AddProperty(pouName, propertyName, returnType, getterCode?, setterCode?)` | At least one accessor |
 | `AddVariable(pouName, scope, declaration, itemName?)` | One line into a named VAR block; `itemName` targets a method's locals |
 | `AddFolder(name, parentPath?)` | Folder in the source tree |

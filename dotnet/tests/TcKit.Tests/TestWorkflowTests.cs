@@ -72,6 +72,7 @@ public sealed class TestWorkflowTests : IDisposable
         public Task<Result> AddGvlAsync(string name, string code, string parentFolder, string? plcName, CancellationToken ct) => Unused();
         public Task<Result> AddDutAsync(string name, string code, DutKind dutKind, string parentFolder, string? plcName, CancellationToken ct) => Unused();
         public Task<Result> AddMethodAsync(string pouName, string methodName, string code, string? plcName, CancellationToken ct) => Unused();
+        public Task<Result> AddActionAsync(string pouName, string actionName, string code, string? plcName, CancellationToken ct) => Unused();
         public Task<Result> AddPropertyAsync(string pouName, string propertyName, string returnType, string? getterCode, string? setterCode, string? plcName, CancellationToken ct) => Unused();
         public Task<Result> AddVariableAsync(string pouName, string scope, string declaration, string? itemName, string? plcName, CancellationToken ct) => Unused();
         public Task<Result> UpdatePouDeclarationAsync(string pouName, string code, string? plcName, CancellationToken ct) => Unused();

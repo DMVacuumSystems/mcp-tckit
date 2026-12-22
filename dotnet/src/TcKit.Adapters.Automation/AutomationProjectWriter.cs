@@ -61,6 +61,10 @@ public sealed class AutomationProjectWriter : IProjectWriter, IDisposable
         string pouName, string methodName, string code, string? plcName, CancellationToken cancellationToken)
         => RunAsync(cancellationToken, session => ProjectAuthor.AddMethod(session, pouName, methodName, code, plcName));
 
+    public Task<Result> AddActionAsync(
+        string pouName, string actionName, string code, string? plcName, CancellationToken cancellationToken)
+        => RunAsync(cancellationToken, session => ProjectAuthor.AddAction(session, pouName, actionName, code, plcName));
+
     public Task<Result> AddPropertyAsync(
         string pouName, string propertyName, string returnType,
         string? getterCode, string? setterCode, string? plcName, CancellationToken cancellationToken)

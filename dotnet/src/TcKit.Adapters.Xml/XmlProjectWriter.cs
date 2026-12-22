@@ -52,6 +52,10 @@ public sealed class XmlProjectWriter : IProjectWriter, IDisposable
         string pouName, string methodName, string code, string? plcName, CancellationToken cancellationToken)
         => RunAsync(cancellationToken, () => XmlProjectAuthor.AddMethod(Context(plcName), pouName, methodName, code));
 
+    public Task<Result> AddActionAsync(
+        string pouName, string actionName, string code, string? plcName, CancellationToken cancellationToken)
+        => RunAsync(cancellationToken, () => XmlProjectAuthor.AddAction(Context(plcName), pouName, actionName, code));
+
     public Task<Result> AddPropertyAsync(
         string pouName, string propertyName, string returnType,
         string? getterCode, string? setterCode, string? plcName, CancellationToken cancellationToken)

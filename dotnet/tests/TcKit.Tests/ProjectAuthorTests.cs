@@ -105,6 +105,57 @@ public class ProjectAuthorTests
     }
 
     [Fact]
+    public void AddAction_OnFunctionBlock_IsKind608WithBody()
+    {
+        var (session, pous, _) = FakeProject.Build("Plc");
+        ProjectAuthor.AddPou(session, "FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null);
+
+        var result = ProjectAuthor.AddAction(session, "FB_X", "A_Reset", "nCount := 0;", null);
+
+        var action = ChildNamed(ChildNamed(pous["Plc"], "FB_X"), "A_Reset");
+        Assert.Equal(608, action.Kind);
+        Assert.Equal("nCount := 0;", action.ImplementationText);
+        Assert.Equal("A_Reset", result.Details["action_name"]);
+    }
+
+    [Fact]
+    public void AddAction_OnProgram_IsAccepted()
+    {
+        var (session, pous, _) = FakeProject.Build("Plc");
+        ProjectAuthor.AddPou(session, "MAIN", PouType.Program, "PROGRAM MAIN", "", null);
+
+        ProjectAuthor.AddAction(session, "MAIN", "A_Init", "", null);
+
+        Assert.Equal(608, ChildNamed(ChildNamed(pous["Plc"], "MAIN"), "A_Init").Kind);
+    }
+
+    [Theory]
+    [InlineData(PouType.Interface, "INTERFACE I_X")]
+    [InlineData(PouType.Function, "FUNCTION I_X : BOOL")]
+    public void AddAction_OnPouThatCannotHoldActions_Throws(PouType pouType, string code)
+    {
+        var (session, _, _) = FakeProject.Build("Plc");
+        ProjectAuthor.AddPou(session, "I_X", pouType, code, "", null);
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => ProjectAuthor.AddAction(session, "I_X", "A", "", null));
+        Assert.Contains("cannot hold actions", error.Message);
+    }
+
+    [Theory]
+    [InlineData("ACTION A_Reset:\nnCount := 0;")]
+    [InlineData("VAR\n  n : INT;\nEND_VAR\nn := 0;")]
+    public void AddAction_CodeWithDeclaration_Throws(string code)
+    {
+        var (session, _, _) = FakeProject.Build("Plc");
+        ProjectAuthor.AddPou(session, "FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null);
+
+        var error = Assert.Throws<ArgumentException>(
+            () => ProjectAuthor.AddAction(session, "FB_X", "A_Reset", code, null));
+        Assert.Contains("ST statements only", error.Message);
+    }
+
+    [Fact]
     public void AddProperty_OnFunctionBlock_CreatesParentAndAccessorsWithKindsAndVInfo()
     {
         var (session, pous, _) = FakeProject.Build("Plc");

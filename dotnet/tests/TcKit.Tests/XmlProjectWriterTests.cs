@@ -202,6 +202,74 @@ public sealed class XmlProjectWriterTests : IDisposable
     }
 
     [Fact]
+    public async Task AddAction_OnFunctionBlock_WritesImplementationOnly()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null, CancellationToken.None));
+
+        var result = await _writer.AddActionAsync("FB_X", "A_Reset", "nCount := 0;", null, CancellationToken.None);
+
+        AssertOk(result);
+        Assert.Equal("A_Reset", result.Details["action_name"]);
+        var text = File.ReadAllText(XmlScratch.PouPath(_root, "FB_X.TcPOU"));
+        var actionXml = text[text.IndexOf("<Action Name=\"A_Reset\"", StringComparison.Ordinal)..];
+        actionXml = actionXml[..(actionXml.IndexOf("</Action>", StringComparison.Ordinal) + "</Action>".Length)];
+        Assert.Contains("nCount := 0;", actionXml);
+        Assert.DoesNotContain("<Declaration>", actionXml);
+    }
+
+    [Fact]
+    public async Task AddAction_ReadsBackThroughTheReader()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null, CancellationToken.None));
+
+        AssertOk(await _writer.AddActionAsync("FB_X", "A_Reset", "nCount := 0;", null, CancellationToken.None));
+
+        var pou = TcFileParser.ParsePouFull(XmlScratch.PouPath(_root, "FB_X.TcPOU"));
+        var action = Assert.Single(pou.Actions);
+        Assert.Equal("A_Reset", action.Name);
+    }
+
+    [Fact]
+    public async Task AddAction_DuplicateName_Fails()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null, CancellationToken.None));
+        AssertOk(await _writer.AddActionAsync("FB_X", "A_Reset", "", null, CancellationToken.None));
+
+        var result = await _writer.AddActionAsync("FB_X", "A_Reset", "", null, CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains("already exists", result.Error);
+    }
+
+    [Fact]
+    public async Task AddAction_OnInterface_Fails()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("I_X", PouType.Interface, "INTERFACE I_X", "", null, CancellationToken.None));
+
+        var result = await _writer.AddActionAsync("I_X", "A", "", null, CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains("cannot hold actions", result.Error);
+    }
+
+    [Fact]
+    public async Task AddAction_CodeWithVarBlock_Fails()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null, CancellationToken.None));
+
+        var result = await _writer.AddActionAsync(
+            "FB_X", "A_Reset", "VAR\n  n : INT;\nEND_VAR\nn := 0;", null, CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains("ST statements only", result.Error);
+    }
+
+    [Fact]
     public async Task AddProperty_CreatesAccessorsWithDefaultVarBlock()
     {
         await OpenAsync();

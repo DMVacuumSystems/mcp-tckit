@@ -89,6 +89,22 @@ internal static partial class ProjectAuthor
         return Ok(("pou_name", pouName), ("method_name", methodName), ("plc_name", plc));
     }
 
+    public static Result AddAction(ITcSession session, string pouName, string actionName, string code, string? plcName)
+    {
+        ActionRules.EnsureBodyOnly(code, actionName);
+        var (plc, sm) = Open(session, plcName);
+        var pou = LocatePou(sm, plc, pouName);
+        ActionRules.EnsureOwnerAcceptsActions(PouTypeOf(pou), pouName);
+        var item = pou.CreateChild(actionName, TcKind.Action, null, null);
+        if (!string.IsNullOrEmpty(code))
+        {
+            item.ImplementationText = code;
+        }
+
+        session.Save();
+        return Ok(("pou_name", pouName), ("action_name", actionName), ("plc_name", plc));
+    }
+
     public static Result AddProperty(
         ITcSession session, string pouName, string propertyName, string returnType,
         string? getterCode, string? setterCode, string? plcName)
@@ -1088,19 +1104,33 @@ internal static partial class ProjectAuthor
     }
 
     /// <summary>True when a POU item's declaration is an INTERFACE (needs the interface kinds).</summary>
-    public static bool IsInterfacePou(ITcTreeItem item)
+    public static bool IsInterfacePou(ITcTreeItem item) => PouTypeOf(item) == PouType.Interface;
+
+    /// <summary>The POU type named by the declaration's leading keyword, or null when there is none.</summary>
+    public static PouType? PouTypeOf(ITcTreeItem item)
     {
         var declaration = item.DeclarationText;
         if (string.IsNullOrEmpty(declaration))
         {
-            return false;
+            return null;
         }
 
         var stripped = BlockComment().Replace(declaration, " ");
         stripped = LineComment().Replace(stripped, " ");
         stripped = Pragma().Replace(stripped, " ");
         var match = PouKeyword().Match(stripped);
-        return match.Success && string.Equals(match.Groups[1].Value, "INTERFACE", StringComparison.OrdinalIgnoreCase);
+        if (!match.Success)
+        {
+            return null;
+        }
+
+        return match.Groups[1].Value.ToUpperInvariant() switch
+        {
+            "FUNCTION_BLOCK" => PouType.FunctionBlock,
+            "FUNCTION" => PouType.Function,
+            "PROGRAM" => PouType.Program,
+            _ => PouType.Interface,
+        };
     }
 
     private static void SetSourceFromCode(ITcTreeItem item, string code)
