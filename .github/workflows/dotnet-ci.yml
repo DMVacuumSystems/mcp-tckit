@@ -12,7 +12,7 @@ on:
   push:
     branches: [main, feat/csharp-rewrite]
   pull_request:
-    branches: [main]
+    branches: [main, dm-main]
   # Manual only, and the one thing it adds is the SARIF upload. See the step at the end for why
   # that is not on by default.
   workflow_dispatch:
