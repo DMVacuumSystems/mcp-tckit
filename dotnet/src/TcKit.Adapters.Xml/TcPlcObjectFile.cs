@@ -85,9 +85,10 @@ internal sealed class TcPlcObjectFile
     public bool IsDeclarationOnly => ContainerTag is "GVL" or "DUT";
 
     /// <summary>Interface POUs take declaration-only members (same detection as the reader).</summary>
-    public bool IsInterface
-        => ContainerTag is "POU" or "Itf"
-            && TcFileParser.DetectPouType(Declaration, ContainerTag) == PouType.Interface;
+    public bool IsInterface => DetectedPouType == PouType.Interface;
+
+    public PouType? DetectedPouType
+        => ContainerTag is "POU" or "Itf" ? TcFileParser.DetectPouType(Declaration, ContainerTag) : null;
 
     public string Declaration
     {
@@ -146,6 +147,17 @@ internal sealed class TcPlcObjectFile
         }
 
         return method;
+    }
+
+    /// <summary>Append an Action element: implementation only, as XAE writes it (no Declaration).</summary>
+    public XmlElement AddAction(string name, string implementation)
+    {
+        var action = _doc.CreateElement("Action");
+        action.SetAttribute("Name", name);
+        action.SetAttribute("Id", GuidSource.NewId());
+        TcXmlFormat.AppendIndented(_container, action, 2);
+        SetImplementationOn(action, implementation);
+        return action;
     }
 
     /// <summary>Append a Property element (accessors added separately).</summary>

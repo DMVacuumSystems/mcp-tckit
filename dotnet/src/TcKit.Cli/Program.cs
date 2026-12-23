@@ -426,6 +426,10 @@ async Task<int> RunWriteVerb()
             return EmitResult(await writer.AddMethodAsync(
                 pos[0], pos[1], Code(pos[2]), Opt("plc"), ct).ConfigureAwait(false));
 
+        case "add-action" when pos.Length >= 2:
+            return EmitResult(await writer.AddActionAsync(
+                pos[0], pos[1], pos.Length >= 3 ? Code(pos[2]) : "", Opt("plc"), ct).ConfigureAwait(false));
+
         case "add-property" when pos.Length >= 3:
             return EmitResult(await writer.AddPropertyAsync(
                 pos[0], pos[1], pos[2],
@@ -461,11 +465,22 @@ async Task<int> RunWriteVerb()
             return EmitResult(await writer.UpdateMethodBodyPatchAsync(
                 pos[0], pos[1], Code(pos[2]), Code(pos[3]), Opt("plc"), ct).ConfigureAwait(false));
 
+        case "update-action-body" when pos.Length >= 3:
+            return EmitResult(await writer.UpdateActionBodyAsync(
+                pos[0], pos[1], Code(pos[2]), Opt("plc"), ct).ConfigureAwait(false));
+
+        case "update-action-body-patch" when pos.Length >= 4:
+            return EmitResult(await writer.UpdateActionBodyPatchAsync(
+                pos[0], pos[1], Code(pos[2]), Code(pos[3]), Opt("plc"), ct).ConfigureAwait(false));
+
         case "delete-pou" when pos.Length >= 1:
             return EmitResult(await writer.DeletePouAsync(pos[0], Opt("plc"), ct).ConfigureAwait(false));
 
         case "delete-method" when pos.Length >= 2:
             return EmitResult(await writer.DeleteMethodAsync(pos[0], pos[1], Opt("plc"), ct).ConfigureAwait(false));
+
+        case "delete-action" when pos.Length >= 2:
+            return EmitResult(await writer.DeleteActionAsync(pos[0], pos[1], Opt("plc"), ct).ConfigureAwait(false));
 
         case "delete-property" when pos.Length >= 2:
             return EmitResult(await writer.DeletePropertyAsync(pos[0], pos[1], Opt("plc"), ct).ConfigureAwait(false));
@@ -694,14 +709,17 @@ static void PrintUsage()
     Console.WriteLine("  add-gvl <name> <code> [--parent <p>] [--plc <name>]");
     Console.WriteLine("  add-dut <name> <code> [--kind struct|enum|union] [--parent <p>] [--plc <name>]");
     Console.WriteLine("  add-method <pou> <method> <code> [--plc <name>]");
+    Console.WriteLine("  add-action <pou> <action> [<code>] [--plc <name>]");
     Console.WriteLine("  add-property <pou> <prop> <returnType> [--get <code>] [--set <code>] [--plc <name>]");
     Console.WriteLine("  add-variable <pou> <scope> <decl> [--item <m>] [--plc <name>]");
     Console.WriteLine("  update-pou-declaration | update-pou-implementation <pou> <code> [--plc <name>]");
     Console.WriteLine("  update-method-body <pou> <method> <code> [--plc <name>]");
     Console.WriteLine("  update-pou-declaration-patch | update-pou-implementation-patch <pou> <old> <new> [--plc]");
     Console.WriteLine("  update-method-body-patch <pou> <method> <old> <new> [--plc <name>]");
+    Console.WriteLine("  update-action-body <pou> <action> <code> [--plc <name>]");
+    Console.WriteLine("  update-action-body-patch <pou> <action> <old> <new> [--plc <name>]");
     Console.WriteLine("  delete-pou | delete-gvl | delete-dut <name> [--plc <name>]");
-    Console.WriteLine("  delete-method | delete-property <pou> <name> [--plc <name>]");
+    Console.WriteLine("  delete-method | delete-action | delete-property <pou> <name> [--plc <name>]");
     Console.WriteLine("  delete-folder <name> [--parent <p>] [--recursive] [--plc <name>]");
     Console.WriteLine("  delete-variable <pou> <name> [--item <m>] [--plc <name>]");
     Console.WriteLine("  add-library-reference <lib> [--version *] [--distributor <d>] [--params <json>] [--plc]");

@@ -64,6 +64,14 @@ public sealed class WriterTools(IProjectWriter writer, IPermissionGate gate)
         string pouName, string methodName, string code, string plcName = "", CancellationToken cancellationToken = default)
         => Run(() => writer.AddMethodAsync(pouName, methodName, code, Optional(plcName), cancellationToken));
 
+    [McpServerTool(Name = "AddAction")]
+    [Description("Add an action to an existing FUNCTION_BLOCK or PROGRAM. code is the action body: "
+        + "ST statements only, with no ACTION header and no VAR blocks (an action uses its owner's "
+        + "variables; add any it needs to the POU with AddVariable). Empty code creates an empty action.")]
+    public Task<string> AddAction(
+        string pouName, string actionName, string code = "", string plcName = "", CancellationToken cancellationToken = default)
+        => Run(() => writer.AddActionAsync(pouName, actionName, code, Optional(plcName), cancellationToken));
+
     [McpServerTool(Name = "AddProperty")]
     [Description("Add a property to an existing POU. Supply getterCode and/or setterCode (at least "
         + "one); each is the accessor body, optionally preceded by a local VAR block, with no "
@@ -117,6 +125,21 @@ public sealed class WriterTools(IProjectWriter writer, IPermissionGate gate)
         string plcName = "", CancellationToken cancellationToken = default)
         => Run(() => writer.UpdateMethodBodyPatchAsync(pouName, methodName, oldString, newString, Optional(plcName), cancellationToken));
 
+    [McpServerTool(Name = "UpdateActionBody")]
+    [Description("Replace the body of an action on a FUNCTION_BLOCK or PROGRAM. code is ST statements "
+        + "only, with no ACTION header and no VAR blocks. Refuses a member that is not an action.")]
+    public Task<string> UpdateActionBody(
+        string pouName, string actionName, string code, string plcName = "", CancellationToken cancellationToken = default)
+        => Run(() => writer.UpdateActionBodyAsync(pouName, actionName, code, Optional(plcName), cancellationToken));
+
+    [McpServerTool(Name = "UpdateActionBodyPatch")]
+    [Description("Anchored edit on an action's body: replace the single occurrence of oldString with "
+        + "newString. Fails if oldString is missing or appears more than once, or if the member is not an action.")]
+    public Task<string> UpdateActionBodyPatch(
+        string pouName, string actionName, string oldString, string newString,
+        string plcName = "", CancellationToken cancellationToken = default)
+        => Run(() => writer.UpdateActionBodyPatchAsync(pouName, actionName, oldString, newString, Optional(plcName), cancellationToken));
+
     [McpServerTool(Name = "DeletePou")]
     [Description("Delete a POU (FB, function, program, or interface). Refuses a PROGRAM still bound "
         + "to a task; detach the task's PouCall first.")]
@@ -128,6 +151,12 @@ public sealed class WriterTools(IProjectWriter writer, IPermissionGate gate)
     public Task<string> DeleteMethod(
         string pouName, string methodName, string plcName = "", CancellationToken cancellationToken = default)
         => Run(() => writer.DeleteMethodAsync(pouName, methodName, Optional(plcName), cancellationToken));
+
+    [McpServerTool(Name = "DeleteAction")]
+    [Description("Delete an action from a FUNCTION_BLOCK or PROGRAM. Refuses a member that is not an action.")]
+    public Task<string> DeleteAction(
+        string pouName, string actionName, string plcName = "", CancellationToken cancellationToken = default)
+        => Run(() => writer.DeleteActionAsync(pouName, actionName, Optional(plcName), cancellationToken));
 
     [McpServerTool(Name = "DeleteProperty")]
     [Description("Delete a property (and its Get/Set accessors) from a POU.")]

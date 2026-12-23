@@ -22,6 +22,7 @@ Three tools need XAE machinery and fail with a clear error on the xml backend: `
 | `AddGvl(name, code, parentFolder?)` | Declaration-only VAR_GLOBAL block |
 | `AddDut(name, code, dutKind?)` | `struct` \| `enum` \| `union`; full TYPE source |
 | `AddMethod(pouName, methodName, code)` | Full source including METHOD header |
+| `AddAction(pouName, actionName, code?)` | FUNCTION_BLOCK or PROGRAM only; ST statements only, no ACTION header or VAR blocks (an action uses its owner's variables) |
 | `AddProperty(pouName, propertyName, returnType, getterCode?, setterCode?)` | At least one accessor |
 | `AddVariable(pouName, scope, declaration, itemName?)` | One line into a named VAR block; `itemName` targets a method's locals |
 | `AddFolder(name, parentPath?)` | Folder in the source tree |
@@ -33,12 +34,13 @@ Three tools need XAE machinery and fail with a clear error on the xml backend: `
 | `UpdatePouDeclaration(pouName, code)` | FB-level declaration block |
 | `UpdatePouImplementation(pouName, code)` | Cyclic body (statements only) |
 | `UpdateMethodBody(pouName, methodName, code)` | Full method/action/property source |
+| `UpdateActionBody(pouName, actionName, code)` | Action body (statements only, no ACTION header or VAR blocks); refuses a member that is not an action |
 
 Each has a `...Patch(pouName, oldString, newString)` variant: an anchored edit that replaces exactly one occurrence and fails if the anchor is missing or ambiguous. Prefer the patch for small edits; it can't clobber code you didn't look at.
 
 ## Delete
 
-`DeletePou`, `DeleteMethod`, `DeleteProperty`, `DeleteGvl`, `DeleteDut`, `DeleteVariable`, `DeleteFolder`. Guards where it matters: a PROGRAM still bound to a task is refused, and a non-empty folder needs `recursive=true`.
+`DeletePou`, `DeleteMethod`, `DeleteAction`, `DeleteProperty`, `DeleteGvl`, `DeleteDut`, `DeleteVariable`, `DeleteFolder`. Guards where it matters: a PROGRAM still bound to a task is refused, `DeleteAction` refuses a member that is not an action, and a non-empty folder needs `recursive=true`.
 
 ## Libraries and multi-PLC solutions
 

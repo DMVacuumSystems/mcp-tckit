@@ -162,4 +162,112 @@ public class ProjectAuthorEditTests
 
         Assert.Throws<InvalidOperationException>(() => ProjectAuthor.DeleteMethod(session, "FB_X", "Nope", null));
     }
+
+    [Fact]
+    public void UpdateActionBody_ReplacesImplementationText()
+    {
+        var (session, pous) = WithFb();
+        ProjectAuthor.AddAction(session, "FB_X", "A_Reset", "nCount := 0;", null);
+
+        var result = ProjectAuthor.UpdateActionBody(session, "FB_X", "A_Reset", "nCount := 1;", null);
+
+        Assert.Equal("nCount := 1;", ChildNamed(ChildNamed(pous, "FB_X"), "A_Reset").ImplementationText);
+        Assert.Equal("A_Reset", result.Details["action_name"]);
+    }
+
+    [Theory]
+    [InlineData("ACTION A_Reset:\nnCount := 0;")]
+    [InlineData("VAR\n  n : INT;\nEND_VAR\nn := 0;")]
+    public void UpdateActionBody_CodeWithDeclaration_Throws(string code)
+    {
+        var (session, _) = WithFb();
+        ProjectAuthor.AddAction(session, "FB_X", "A_Reset", "", null);
+
+        var error = Assert.Throws<ArgumentException>(
+            () => ProjectAuthor.UpdateActionBody(session, "FB_X", "A_Reset", code, null));
+        Assert.Contains("ST statements only", error.Message);
+    }
+
+    [Fact]
+    public void UpdateActionBody_OnMethod_ThrowsAndKeepsTheMethod()
+    {
+        var (session, pous) = WithFb();
+        ProjectAuthor.AddMethod(session, "FB_X", "M_Run", "METHOD M_Run : BOOL\nM_Run := TRUE;", null);
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => ProjectAuthor.UpdateActionBody(session, "FB_X", "M_Run", "M_Run := FALSE;", null));
+
+        Assert.Contains("Action 'M_Run' not found", error.Message);
+        Assert.Equal("M_Run := TRUE;", ChildNamed(ChildNamed(pous, "FB_X"), "M_Run").ImplementationText);
+    }
+
+    [Fact]
+    public void UpdateActionBodyPatch_ReplacesSingleOccurrence()
+    {
+        var (session, pous) = WithFb();
+        ProjectAuthor.AddAction(session, "FB_X", "Inc", "nCount := nCount + 1;", null);
+
+        var result = ProjectAuthor.UpdateActionBodyPatch(session, "FB_X", "Inc", "+ 1;", "+ 10;", null);
+
+        Assert.Equal("nCount := nCount + 10;", ChildNamed(ChildNamed(pous, "FB_X"), "Inc").ImplementationText);
+        Assert.Equal(1, result.Details["replacements"]);
+    }
+
+    [Fact]
+    public void UpdateActionBodyPatch_MissingAnchor_Throws()
+    {
+        var (session, _) = WithFb();
+        ProjectAuthor.AddAction(session, "FB_X", "Inc", "nCount := nCount + 1;", null);
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => ProjectAuthor.UpdateActionBodyPatch(session, "FB_X", "Inc", "nope", "x", null));
+        Assert.Contains("OldString not found in FB_X.Inc", error.Message);
+    }
+
+    [Fact]
+    public void UpdateActionBodyPatch_OnMethod_Throws()
+    {
+        var (session, _) = WithFb();
+        ProjectAuthor.AddMethod(session, "FB_X", "M_Run", "METHOD M_Run : BOOL\nM_Run := TRUE;", null);
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => ProjectAuthor.UpdateActionBodyPatch(session, "FB_X", "M_Run", "TRUE", "FALSE", null));
+        Assert.Contains("Action 'M_Run' not found", error.Message);
+    }
+
+    [Fact]
+    public void DeleteAction_RemovesOnlyThatAction()
+    {
+        var (session, pous) = WithFb();
+        ProjectAuthor.AddAction(session, "FB_X", "A_Reset", "", null);
+        ProjectAuthor.AddAction(session, "FB_X", "A_Stop", "", null);
+
+        var result = ProjectAuthor.DeleteAction(session, "FB_X", "A_Reset", null);
+
+        var fb = ChildNamed(pous, "FB_X");
+        Assert.Null(fb.FindDirect("A_Reset"));
+        Assert.NotNull(fb.FindDirect("A_Stop"));
+        Assert.Equal("A_Reset", result.Details["action_name"]);
+    }
+
+    [Fact]
+    public void DeleteAction_OnMethod_ThrowsAndKeepsTheMethod()
+    {
+        var (session, pous) = WithFb();
+        ProjectAuthor.AddMethod(session, "FB_X", "M_Run", "METHOD M_Run : BOOL", null);
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => ProjectAuthor.DeleteAction(session, "FB_X", "M_Run", null));
+
+        Assert.Contains("Action 'M_Run' not found", error.Message);
+        Assert.NotNull(ChildNamed(pous, "FB_X").FindDirect("M_Run"));
+    }
+
+    [Fact]
+    public void DeleteAction_UnknownItem_Throws()
+    {
+        var (session, _) = WithFb();
+
+        Assert.Throws<InvalidOperationException>(() => ProjectAuthor.DeleteAction(session, "FB_X", "Nope", null));
+    }
 }

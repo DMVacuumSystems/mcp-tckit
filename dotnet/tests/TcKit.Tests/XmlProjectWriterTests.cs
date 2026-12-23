@@ -202,6 +202,74 @@ public sealed class XmlProjectWriterTests : IDisposable
     }
 
     [Fact]
+    public async Task AddAction_OnFunctionBlock_WritesImplementationOnly()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null, CancellationToken.None));
+
+        var result = await _writer.AddActionAsync("FB_X", "A_Reset", "nCount := 0;", null, CancellationToken.None);
+
+        AssertOk(result);
+        Assert.Equal("A_Reset", result.Details["action_name"]);
+        var text = File.ReadAllText(XmlScratch.PouPath(_root, "FB_X.TcPOU"));
+        var actionXml = text[text.IndexOf("<Action Name=\"A_Reset\"", StringComparison.Ordinal)..];
+        actionXml = actionXml[..(actionXml.IndexOf("</Action>", StringComparison.Ordinal) + "</Action>".Length)];
+        Assert.Contains("nCount := 0;", actionXml);
+        Assert.DoesNotContain("<Declaration>", actionXml);
+    }
+
+    [Fact]
+    public async Task AddAction_ReadsBackThroughTheReader()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null, CancellationToken.None));
+
+        AssertOk(await _writer.AddActionAsync("FB_X", "A_Reset", "nCount := 0;", null, CancellationToken.None));
+
+        var pou = TcFileParser.ParsePouFull(XmlScratch.PouPath(_root, "FB_X.TcPOU"));
+        var action = Assert.Single(pou.Actions);
+        Assert.Equal("A_Reset", action.Name);
+    }
+
+    [Fact]
+    public async Task AddAction_DuplicateName_Fails()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null, CancellationToken.None));
+        AssertOk(await _writer.AddActionAsync("FB_X", "A_Reset", "", null, CancellationToken.None));
+
+        var result = await _writer.AddActionAsync("FB_X", "A_Reset", "", null, CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains("already exists", result.Error);
+    }
+
+    [Fact]
+    public async Task AddAction_OnInterface_Fails()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("I_X", PouType.Interface, "INTERFACE I_X", "", null, CancellationToken.None));
+
+        var result = await _writer.AddActionAsync("I_X", "A", "", null, CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains("cannot hold actions", result.Error);
+    }
+
+    [Fact]
+    public async Task AddAction_CodeWithVarBlock_Fails()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null, CancellationToken.None));
+
+        var result = await _writer.AddActionAsync(
+            "FB_X", "A_Reset", "VAR\n  n : INT;\nEND_VAR\nn := 0;", null, CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains("ST statements only", result.Error);
+    }
+
+    [Fact]
     public async Task AddProperty_CreatesAccessorsWithDefaultVarBlock()
     {
         await OpenAsync();
@@ -381,6 +449,107 @@ public sealed class XmlProjectWriterTests : IDisposable
         var text = File.ReadAllText(XmlScratch.PouPath(_root, "FB_X.TcPOU"));
         Assert.DoesNotContain("<Method Name=\"A\"", text);
         Assert.Contains("<Method Name=\"B\"", text);
+    }
+
+    [Fact]
+    public async Task UpdateActionBody_ReplacesBodyAndReadsBack()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null, CancellationToken.None));
+        AssertOk(await _writer.AddActionAsync("FB_X", "A_Reset", "nCount := 0;", null, CancellationToken.None));
+
+        var result = await _writer.UpdateActionBodyAsync("FB_X", "A_Reset", "nCount := 1;", null, CancellationToken.None);
+
+        AssertOk(result);
+        Assert.Equal("A_Reset", result.Details["action_name"]);
+        var text = File.ReadAllText(XmlScratch.PouPath(_root, "FB_X.TcPOU"));
+        Assert.Contains("nCount := 1;", text);
+        Assert.DoesNotContain("nCount := 0;", text);
+        Assert.Equal("A_Reset", Assert.Single(TcFileParser.ParsePouFull(XmlScratch.PouPath(_root, "FB_X.TcPOU")).Actions).Name);
+    }
+
+    [Fact]
+    public async Task UpdateActionBody_CodeWithVarBlock_Fails()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null, CancellationToken.None));
+        AssertOk(await _writer.AddActionAsync("FB_X", "A_Reset", "", null, CancellationToken.None));
+
+        var result = await _writer.UpdateActionBodyAsync(
+            "FB_X", "A_Reset", "VAR\n  n : INT;\nEND_VAR\nn := 0;", null, CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains("ST statements only", result.Error);
+    }
+
+    [Fact]
+    public async Task UpdateActionBody_OnMethod_FailsAndKeepsTheMethod()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null, CancellationToken.None));
+        AssertOk(await _writer.AddMethodAsync("FB_X", "M_Run", "METHOD M_Run : BOOL\nM_Run := TRUE;", null, CancellationToken.None));
+
+        var result = await _writer.UpdateActionBodyAsync("FB_X", "M_Run", "M_Run := FALSE;", null, CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains("Action 'M_Run' not found", result.Error);
+        Assert.Contains("M_Run := TRUE;", File.ReadAllText(XmlScratch.PouPath(_root, "FB_X.TcPOU")));
+    }
+
+    [Fact]
+    public async Task UpdateActionBodyPatch_ReplacesSingleOccurrence()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null, CancellationToken.None));
+        AssertOk(await _writer.AddActionAsync("FB_X", "Inc", "nCount := nCount + 1;", null, CancellationToken.None));
+
+        var result = await _writer.UpdateActionBodyPatchAsync("FB_X", "Inc", "+ 1;", "+ 10;", null, CancellationToken.None);
+
+        AssertOk(result);
+        Assert.Contains("nCount := nCount + 10;", File.ReadAllText(XmlScratch.PouPath(_root, "FB_X.TcPOU")));
+    }
+
+    [Fact]
+    public async Task UpdateActionBodyPatch_OnMethod_Fails()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null, CancellationToken.None));
+        AssertOk(await _writer.AddMethodAsync("FB_X", "M_Run", "METHOD M_Run : BOOL\nM_Run := TRUE;", null, CancellationToken.None));
+
+        var result = await _writer.UpdateActionBodyPatchAsync("FB_X", "M_Run", "TRUE", "FALSE", null, CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains("Action 'M_Run' not found", result.Error);
+    }
+
+    [Fact]
+    public async Task DeleteAction_RemovesOnlyThatAction()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null, CancellationToken.None));
+        AssertOk(await _writer.AddActionAsync("FB_X", "A_Reset", "", null, CancellationToken.None));
+        AssertOk(await _writer.AddActionAsync("FB_X", "A_Stop", "", null, CancellationToken.None));
+
+        var result = await _writer.DeleteActionAsync("FB_X", "A_Reset", null, CancellationToken.None);
+
+        AssertOk(result);
+        Assert.Equal("A_Reset", result.Details["action_name"]);
+        var pou = TcFileParser.ParsePouFull(XmlScratch.PouPath(_root, "FB_X.TcPOU"));
+        Assert.Equal("A_Stop", Assert.Single(pou.Actions).Name);
+    }
+
+    [Fact]
+    public async Task DeleteAction_OnMethod_FailsAndKeepsTheMethod()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null, CancellationToken.None));
+        AssertOk(await _writer.AddMethodAsync("FB_X", "M_Run", "METHOD M_Run : BOOL", null, CancellationToken.None));
+
+        var result = await _writer.DeleteActionAsync("FB_X", "M_Run", null, CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains("Action 'M_Run' not found", result.Error);
+        Assert.Contains("<Method Name=\"M_Run\"", File.ReadAllText(XmlScratch.PouPath(_root, "FB_X.TcPOU")));
     }
 
     [Fact]

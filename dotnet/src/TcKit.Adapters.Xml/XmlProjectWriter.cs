@@ -52,6 +52,10 @@ public sealed class XmlProjectWriter : IProjectWriter, IDisposable
         string pouName, string methodName, string code, string? plcName, CancellationToken cancellationToken)
         => RunAsync(cancellationToken, () => XmlProjectAuthor.AddMethod(Context(plcName), pouName, methodName, code));
 
+    public Task<Result> AddActionAsync(
+        string pouName, string actionName, string code, string? plcName, CancellationToken cancellationToken)
+        => RunAsync(cancellationToken, () => XmlProjectAuthor.AddAction(Context(plcName), pouName, actionName, code));
+
     public Task<Result> AddPropertyAsync(
         string pouName, string propertyName, string returnType,
         string? getterCode, string? setterCode, string? plcName, CancellationToken cancellationToken)
@@ -86,12 +90,26 @@ public sealed class XmlProjectWriter : IProjectWriter, IDisposable
         => RunAsync(cancellationToken, () => XmlProjectAuthor.UpdateMethodBodyPatch(
             Context(plcName), pouName, methodName, oldString, newString));
 
+    public Task<Result> UpdateActionBodyAsync(
+        string pouName, string actionName, string code, string? plcName, CancellationToken cancellationToken)
+        => RunAsync(cancellationToken, () => XmlProjectAuthor.UpdateActionBody(Context(plcName), pouName, actionName, code));
+
+    public Task<Result> UpdateActionBodyPatchAsync(
+        string pouName, string actionName, string oldString, string newString, string? plcName,
+        CancellationToken cancellationToken)
+        => RunAsync(cancellationToken, () => XmlProjectAuthor.UpdateActionBodyPatch(
+            Context(plcName), pouName, actionName, oldString, newString));
+
     public Task<Result> DeletePouAsync(string name, string? plcName, CancellationToken cancellationToken)
         => RunAsync(cancellationToken, () => XmlProjectAuthor.DeletePou(Context(plcName), name));
 
     public Task<Result> DeleteMethodAsync(
         string pouName, string methodName, string? plcName, CancellationToken cancellationToken)
         => RunAsync(cancellationToken, () => XmlProjectAuthor.DeleteMethod(Context(plcName), pouName, methodName));
+
+    public Task<Result> DeleteActionAsync(
+        string pouName, string actionName, string? plcName, CancellationToken cancellationToken)
+        => RunAsync(cancellationToken, () => XmlProjectAuthor.DeleteAction(Context(plcName), pouName, actionName));
 
     public Task<Result> DeletePropertyAsync(
         string pouName, string propertyName, string? plcName, CancellationToken cancellationToken)

@@ -43,6 +43,13 @@ public interface IProjectWriter
         string pouName, string methodName, string code, string? plcName, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Add an action to an existing FUNCTION_BLOCK or PROGRAM. code is the action body: ST
+    /// statements only, no ACTION header or VAR blocks (actions use their owner's variables).
+    /// </summary>
+    Task<Result> AddActionAsync(
+        string pouName, string actionName, string code, string? plcName, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Add a property to an existing POU. Supply getterCode and/or setterCode (at least one);
     /// each is the accessor body, optionally preceded by a local VAR block (no PROPERTY header).
     /// </summary>
@@ -75,11 +82,26 @@ public interface IProjectWriter
         string pouName, string methodName, string oldString, string newString, string? plcName,
         CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Replace an action's body. code is ST statements only, no ACTION header or VAR blocks;
+    /// refuses a member that is not an action.
+    /// </summary>
+    Task<Result> UpdateActionBodyAsync(
+        string pouName, string actionName, string code, string? plcName, CancellationToken cancellationToken);
+
+    /// <summary>Anchored single-occurrence replacement on an action's body.</summary>
+    Task<Result> UpdateActionBodyPatchAsync(
+        string pouName, string actionName, string oldString, string newString, string? plcName,
+        CancellationToken cancellationToken);
+
     /// <summary>Delete a POU; refuses a PROGRAM still bound to a task via a PouCall.</summary>
     Task<Result> DeletePouAsync(string name, string? plcName, CancellationToken cancellationToken);
 
     /// <summary>Delete a method or action from a POU.</summary>
     Task<Result> DeleteMethodAsync(string pouName, string methodName, string? plcName, CancellationToken cancellationToken);
+
+    /// <summary>Delete an action from a POU (refuses a member that is not an action).</summary>
+    Task<Result> DeleteActionAsync(string pouName, string actionName, string? plcName, CancellationToken cancellationToken);
 
     /// <summary>Delete a property (and its Get/Set accessors) from a POU.</summary>
     Task<Result> DeletePropertyAsync(string pouName, string propertyName, string? plcName, CancellationToken cancellationToken);

@@ -46,9 +46,13 @@ internal sealed class FakeTreeItem(string name, int kind = 0) : ITcTreeItem
 
     public string DeclarationText
     {
-        get => _declaration;
-        set => _declaration = value;
+        get => Kind == TcKind.Action ? throw NoActionDeclaration() : _declaration;
+        set => _declaration = Kind == TcKind.Action ? throw NoActionDeclaration() : value;
     }
+
+    // Encodes the AI behaviour: an action's COM object has no DeclarationText member at all.
+    private static InvalidOperationException NoActionDeclaration()
+        => new("'System.__ComObject' does not contain a definition for 'DeclarationText'");
 
     public string ImplementationText
     {

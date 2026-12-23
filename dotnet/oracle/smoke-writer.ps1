@@ -10,7 +10,7 @@
     Unlike the parity oracle (compare.ps1, reader lane) this needs a real XAE:
     the verbs go through the COM Automation Interface. It exercises the whole
     surface end to end: scaffold a solution + two PLCs, author POUs / GVL / DUT /
-    method / property / variable, run the update + patch verbs, save the first PLC
+    method / action / property / variable, run the update + patch verbs, save the first PLC
     as an installed library, reference it (and a placeholder, with parameters)
     from the second PLC, then delete everything in reverse.
 
@@ -58,7 +58,7 @@ function Invoke-Verb {
         [switch]$ExpectFail
     )
 
-    $raw = (& $dotnet 'run' '--project' $cliProject '--no-build' '--' @VerbArgs 2>&1) | Out-String
+    $raw = (& $dotnet 'run' '--project' $cliProject '--framework' 'net8.0-windows' '--no-build' '--' @VerbArgs 2>&1) | Out-String
     # The CLI prints one pretty-printed JSON Result; parse from the first '{' so any
     # leading host/build noise on stdout doesn't break the parse.
     $res = $null
@@ -96,6 +96,7 @@ $fbCode      = New-Code 'fb.st'        "FUNCTION_BLOCK FB_Smoke`nVAR`n    nCount
 $gvlCode     = New-Code 'gvl.st'       "{attribute 'qualified_only'}`nVAR_GLOBAL`n    gActive : BOOL;`nEND_VAR"
 $dutCode     = New-Code 'dut.st'       "TYPE ST_Smoke :`nSTRUCT`n    a : INT;`n    b : LREAL;`nEND_STRUCT`nEND_TYPE"
 $methodCode  = New-Code 'method.st'    "METHOD Step : BOOL`nVAR_INPUT`n    dt : LREAL;`nEND_VAR`nStep := TRUE;"
+$actionCode  = New-Code 'action.st'    "nCount := 0;"
 $getCode     = New-Code 'get.st'       "Value := nCount;"
 $setCode     = New-Code 'set.st'       "nCount := Value;"
 # The replacement declaration keeps bEnable (added below) so delete-variable can still find it.
@@ -120,6 +121,7 @@ Invoke-Verb 'add-pou'                   @('add-pou', 'FB_Smoke', 'function_block
 Invoke-Verb 'add-gvl'                   @('add-gvl', 'GVL_Smoke', "@$gvlCode", '--plc', $plc1)
 Invoke-Verb 'add-dut'                   @('add-dut', 'ST_Smoke', "@$dutCode", '--kind', 'struct', '--plc', $plc1)
 Invoke-Verb 'add-method'                @('add-method', 'FB_Smoke', 'Step', "@$methodCode", '--plc', $plc1)
+Invoke-Verb 'add-action'                @('add-action', 'FB_Smoke', 'Stop', "@$actionCode", '--plc', $plc1)
 Invoke-Verb 'add-property'              @('add-property', 'FB_Smoke', 'Value', 'INT', '--get', "@$getCode", '--set', "@$setCode", '--plc', $plc1)
 Invoke-Verb 'add-variable'              @('add-variable', 'FB_Smoke', 'VAR_INPUT', 'bEnable : BOOL;', '--plc', $plc1)
 
@@ -130,6 +132,8 @@ Invoke-Verb 'update-method-body'        @('update-method-body', 'FB_Smoke', 'Ste
 Invoke-Verb 'update-pou-declaration-patch'    @('update-pou-declaration-patch', 'FB_Smoke', 'bDone : BOOL;', 'bDone : BOOL; // done', '--plc', $plc1)
 Invoke-Verb 'update-pou-implementation-patch' @('update-pou-implementation-patch', 'FB_Smoke', '+ 2;', '+ 3;', '--plc', $plc1)
 Invoke-Verb 'update-method-body-patch'        @('update-method-body-patch', 'FB_Smoke', 'Step', 'dt > 0.0', 'dt >= 0.0', '--plc', $plc1)
+Invoke-Verb 'update-action-body'            @('update-action-body', 'FB_Smoke', 'Stop', 'nCount := 1;', '--plc', $plc1)
+Invoke-Verb 'update-action-body-patch'      @('update-action-body-patch', 'FB_Smoke', 'Stop', ':= 1;', ':= 2;', '--plc', $plc1)
 
 Write-Host "`n=== Library lane ===" -ForegroundColor Cyan
 Invoke-Verb 'save-plc-as-library'       @('save-plc-as-library', $libPath, '--overwrite', '--plc', $plc1)
@@ -142,6 +146,7 @@ Invoke-Verb 'delete-placeholder'        @('delete-placeholder', 'Tc3_Module', '-
 Invoke-Verb 'delete-library-reference'  @('delete-library-reference', $plc1, '--version', '*', '--distributor', 'Tc3 Project', '--plc', $plc2)
 Invoke-Verb 'delete-variable'           @('delete-variable', 'FB_Smoke', 'bEnable', '--plc', $plc1)
 Invoke-Verb 'delete-property'           @('delete-property', 'FB_Smoke', 'Value', '--plc', $plc1)
+Invoke-Verb 'delete-action'             @('delete-action', 'FB_Smoke', 'Stop', '--plc', $plc1)
 Invoke-Verb 'delete-method'             @('delete-method', 'FB_Smoke', 'Step', '--plc', $plc1)
 Invoke-Verb 'delete-dut'                @('delete-dut', 'ST_Smoke', '--plc', $plc1)
 Invoke-Verb 'delete-gvl'                @('delete-gvl', 'GVL_Smoke', '--plc', $plc1)

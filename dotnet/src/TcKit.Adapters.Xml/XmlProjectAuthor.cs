@@ -113,6 +113,21 @@ internal static class XmlProjectAuthor
         return Ok(("pou_name", pouName), ("method_name", methodName), ("plc_name", ctx.PlcName));
     }
 
+    public static Result AddAction(SolutionContext ctx, string pouName, string actionName, string code)
+    {
+        ActionRules.EnsureBodyOnly(code, actionName);
+        var file = LoadPou(ctx, pouName);
+        ActionRules.EnsureOwnerAcceptsActions(file.DetectedPouType, pouName);
+        if (file.FindMember(actionName) is not null)
+        {
+            throw new InvalidOperationException($"Item '{actionName}' already exists on POU '{pouName}'.");
+        }
+
+        file.AddAction(actionName, code);
+        file.Save();
+        return Ok(("pou_name", pouName), ("action_name", actionName), ("plc_name", ctx.PlcName));
+    }
+
     public static Result AddProperty(
         SolutionContext ctx, string pouName, string propertyName, string returnType,
         string? getterCode, string? setterCode)
@@ -174,6 +189,31 @@ internal static class XmlProjectAuthor
         SetMemberSource(file, member, methodName, code);
         file.Save();
         return Ok(("pou_name", pouName), ("method_name", methodName), ("plc_name", ctx.PlcName));
+    }
+
+    public static Result UpdateActionBody(SolutionContext ctx, string pouName, string actionName, string code)
+    {
+        ActionRules.EnsureBodyOnly(code, actionName);
+        var file = LoadPou(ctx, pouName);
+        var action = FindAction(file, pouName, actionName);
+        if (!string.IsNullOrEmpty(code))
+        {
+            file.SetImplementationOn(action, code);
+        }
+
+        file.Save();
+        return Ok(("pou_name", pouName), ("action_name", actionName), ("plc_name", ctx.PlcName));
+    }
+
+    public static Result UpdateActionBodyPatch(
+        SolutionContext ctx, string pouName, string actionName, string oldString, string newString)
+    {
+        var file = LoadPou(ctx, pouName);
+        var action = FindAction(file, pouName, actionName);
+        file.SetImplementationOn(
+            action, PatchText.ApplyPatch(file.ImplementationOf(action), oldString, newString, $"{pouName}.{actionName}"));
+        file.Save();
+        return Ok(("pou_name", pouName), ("action_name", actionName), ("plc_name", ctx.PlcName), ("replacements", 1));
     }
 
     public static Result UpdatePouDeclarationPatch(SolutionContext ctx, string pouName, string oldString, string newString)
@@ -264,6 +304,14 @@ internal static class XmlProjectAuthor
         TcPlcObjectFile.RemoveMember(member);
         file.Save();
         return Ok(("pou_name", pouName), ("method_name", methodName), ("plc_name", ctx.PlcName));
+    }
+
+    public static Result DeleteAction(SolutionContext ctx, string pouName, string actionName)
+    {
+        var file = LoadPou(ctx, pouName);
+        TcPlcObjectFile.RemoveMember(FindAction(file, pouName, actionName));
+        file.Save();
+        return Ok(("pou_name", pouName), ("action_name", actionName), ("plc_name", ctx.PlcName));
     }
 
     public static Result DeleteProperty(SolutionContext ctx, string pouName, string propertyName)
@@ -513,6 +561,17 @@ internal static class XmlProjectAuthor
     private static XmlElement FindItem(TcPlcObjectFile file, string pouName, string itemName)
         => file.FindMember(itemName)
             ?? throw new InvalidOperationException($"Item '{itemName}' not found on POU '{pouName}'.");
+
+    private static XmlElement FindAction(TcPlcObjectFile file, string pouName, string actionName)
+    {
+        var member = file.FindMember(actionName);
+        if (member is null || member.LocalName != "Action")
+        {
+            throw new InvalidOperationException($"Action '{actionName}' not found under POU '{pouName}'.");
+        }
+
+        return member;
+    }
 
     /// <summary>The declaration-bearing target: the container itself, or a named member under it.</summary>
     private static XmlElement? LocateDeclItem(TcPlcObjectFile file, string pouName, string? itemName)

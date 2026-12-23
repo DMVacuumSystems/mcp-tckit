@@ -72,6 +72,7 @@ public sealed class TestWorkflowTests : IDisposable
         public Task<Result> AddGvlAsync(string name, string code, string parentFolder, string? plcName, CancellationToken ct) => Unused();
         public Task<Result> AddDutAsync(string name, string code, DutKind dutKind, string parentFolder, string? plcName, CancellationToken ct) => Unused();
         public Task<Result> AddMethodAsync(string pouName, string methodName, string code, string? plcName, CancellationToken ct) => Unused();
+        public Task<Result> AddActionAsync(string pouName, string actionName, string code, string? plcName, CancellationToken ct) => Unused();
         public Task<Result> AddPropertyAsync(string pouName, string propertyName, string returnType, string? getterCode, string? setterCode, string? plcName, CancellationToken ct) => Unused();
         public Task<Result> AddVariableAsync(string pouName, string scope, string declaration, string? itemName, string? plcName, CancellationToken ct) => Unused();
         public Task<Result> UpdatePouDeclarationAsync(string pouName, string code, string? plcName, CancellationToken ct) => Unused();
@@ -80,8 +81,11 @@ public sealed class TestWorkflowTests : IDisposable
         public Task<Result> UpdatePouDeclarationPatchAsync(string pouName, string oldString, string newString, string? plcName, CancellationToken ct) => Unused();
         public Task<Result> UpdatePouImplementationPatchAsync(string pouName, string oldString, string newString, string? plcName, CancellationToken ct) => Unused();
         public Task<Result> UpdateMethodBodyPatchAsync(string pouName, string methodName, string oldString, string newString, string? plcName, CancellationToken ct) => Unused();
+        public Task<Result> UpdateActionBodyAsync(string pouName, string actionName, string code, string? plcName, CancellationToken ct) => Unused();
+        public Task<Result> UpdateActionBodyPatchAsync(string pouName, string actionName, string oldString, string newString, string? plcName, CancellationToken ct) => Unused();
         public Task<Result> DeletePouAsync(string name, string? plcName, CancellationToken ct) => Unused();
         public Task<Result> DeleteMethodAsync(string pouName, string methodName, string? plcName, CancellationToken ct) => Unused();
+        public Task<Result> DeleteActionAsync(string pouName, string actionName, string? plcName, CancellationToken ct) => Unused();
         public Task<Result> DeletePropertyAsync(string pouName, string propertyName, string? plcName, CancellationToken ct) => Unused();
         public Task<Result> DeleteGvlAsync(string name, string? plcName, CancellationToken ct) => Unused();
         public Task<Result> DeleteDutAsync(string name, string? plcName, CancellationToken ct) => Unused();

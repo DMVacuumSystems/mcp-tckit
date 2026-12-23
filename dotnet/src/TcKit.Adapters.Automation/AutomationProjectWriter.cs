@@ -61,6 +61,10 @@ public sealed class AutomationProjectWriter : IProjectWriter, IDisposable
         string pouName, string methodName, string code, string? plcName, CancellationToken cancellationToken)
         => RunAsync(cancellationToken, session => ProjectAuthor.AddMethod(session, pouName, methodName, code, plcName));
 
+    public Task<Result> AddActionAsync(
+        string pouName, string actionName, string code, string? plcName, CancellationToken cancellationToken)
+        => RunAsync(cancellationToken, session => ProjectAuthor.AddAction(session, pouName, actionName, code, plcName));
+
     public Task<Result> AddPropertyAsync(
         string pouName, string propertyName, string returnType,
         string? getterCode, string? setterCode, string? plcName, CancellationToken cancellationToken)
@@ -95,12 +99,26 @@ public sealed class AutomationProjectWriter : IProjectWriter, IDisposable
         => RunAsync(cancellationToken, session =>
             ProjectAuthor.UpdateMethodBodyPatch(session, pouName, methodName, oldString, newString, plcName));
 
+    public Task<Result> UpdateActionBodyAsync(
+        string pouName, string actionName, string code, string? plcName, CancellationToken cancellationToken)
+        => RunAsync(cancellationToken, session => ProjectAuthor.UpdateActionBody(session, pouName, actionName, code, plcName));
+
+    public Task<Result> UpdateActionBodyPatchAsync(
+        string pouName, string actionName, string oldString, string newString, string? plcName,
+        CancellationToken cancellationToken)
+        => RunAsync(cancellationToken, session =>
+            ProjectAuthor.UpdateActionBodyPatch(session, pouName, actionName, oldString, newString, plcName));
+
     public Task<Result> DeletePouAsync(string name, string? plcName, CancellationToken cancellationToken)
         => RunAsync(cancellationToken, session => ProjectAuthor.DeletePou(session, name, plcName));
 
     public Task<Result> DeleteMethodAsync(
         string pouName, string methodName, string? plcName, CancellationToken cancellationToken)
         => RunAsync(cancellationToken, session => ProjectAuthor.DeleteMethod(session, pouName, methodName, plcName));
+
+    public Task<Result> DeleteActionAsync(
+        string pouName, string actionName, string? plcName, CancellationToken cancellationToken)
+        => RunAsync(cancellationToken, session => ProjectAuthor.DeleteAction(session, pouName, actionName, plcName));
 
     public Task<Result> DeletePropertyAsync(
         string pouName, string propertyName, string? plcName, CancellationToken cancellationToken)
