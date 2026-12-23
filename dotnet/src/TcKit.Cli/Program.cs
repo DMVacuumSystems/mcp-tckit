@@ -471,6 +471,9 @@ async Task<int> RunWriteVerb()
         case "delete-method" when pos.Length >= 2:
             return EmitResult(await writer.DeleteMethodAsync(pos[0], pos[1], Opt("plc"), ct).ConfigureAwait(false));
 
+        case "delete-action" when pos.Length >= 2:
+            return EmitResult(await writer.DeleteActionAsync(pos[0], pos[1], Opt("plc"), ct).ConfigureAwait(false));
+
         case "delete-property" when pos.Length >= 2:
             return EmitResult(await writer.DeletePropertyAsync(pos[0], pos[1], Opt("plc"), ct).ConfigureAwait(false));
 
@@ -706,7 +709,7 @@ static void PrintUsage()
     Console.WriteLine("  update-pou-declaration-patch | update-pou-implementation-patch <pou> <old> <new> [--plc]");
     Console.WriteLine("  update-method-body-patch <pou> <method> <old> <new> [--plc <name>]");
     Console.WriteLine("  delete-pou | delete-gvl | delete-dut <name> [--plc <name>]");
-    Console.WriteLine("  delete-method | delete-property <pou> <name> [--plc <name>]");
+    Console.WriteLine("  delete-method | delete-action | delete-property <pou> <name> [--plc <name>]");
     Console.WriteLine("  delete-folder <name> [--parent <p>] [--recursive] [--plc <name>]");
     Console.WriteLine("  delete-variable <pou> <name> [--item <m>] [--plc <name>]");
     Console.WriteLine("  add-library-reference <lib> [--version *] [--distributor <d>] [--params <json>] [--plc]");

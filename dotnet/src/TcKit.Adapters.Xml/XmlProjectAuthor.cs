@@ -281,6 +281,20 @@ internal static class XmlProjectAuthor
         return Ok(("pou_name", pouName), ("method_name", methodName), ("plc_name", ctx.PlcName));
     }
 
+    public static Result DeleteAction(SolutionContext ctx, string pouName, string actionName)
+    {
+        var file = LoadPou(ctx, pouName);
+        var member = file.FindMember(actionName);
+        if (member is null || member.LocalName != "Action")
+        {
+            throw new InvalidOperationException($"Action '{actionName}' not found under POU '{pouName}'.");
+        }
+
+        TcPlcObjectFile.RemoveMember(member);
+        file.Save();
+        return Ok(("pou_name", pouName), ("action_name", actionName), ("plc_name", ctx.PlcName));
+    }
+
     public static Result DeleteProperty(SolutionContext ctx, string pouName, string propertyName)
     {
         var file = LoadPou(ctx, pouName);

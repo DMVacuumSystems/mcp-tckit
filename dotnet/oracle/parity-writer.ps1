@@ -295,6 +295,7 @@ $sequence = @(
     @{ Label = 'delete-placeholder';               Args = @('delete-placeholder', 'Tc3_Module', '--plc', $plc) },
     @{ Label = 'delete-variable';                  Args = @('delete-variable', 'FB_Parity', 'bEnable', '--plc', $plc) },
     @{ Label = 'delete-property';                  Args = @('delete-property', 'FB_Parity', 'Value', '--plc', $plc) },
+    @{ Label = 'delete-action';                    Args = @('delete-action', 'FB_Parity', 'Stop', '--plc', $plc) },
     @{ Label = 'delete-method';                    Args = @('delete-method', 'FB_Parity', 'Step', '--plc', $plc) },
     @{ Label = 'delete-dut';                       Args = @('delete-dut', 'ST_Parity', '--plc', $plc) },
     @{ Label = 'delete-gvl';                       Args = @('delete-gvl', 'GVL_Parity', '--plc', $plc) },

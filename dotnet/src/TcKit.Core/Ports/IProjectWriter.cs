@@ -88,6 +88,9 @@ public interface IProjectWriter
     /// <summary>Delete a method or action from a POU.</summary>
     Task<Result> DeleteMethodAsync(string pouName, string methodName, string? plcName, CancellationToken cancellationToken);
 
+    /// <summary>Delete an action from a POU (refuses a member that is not an action).</summary>
+    Task<Result> DeleteActionAsync(string pouName, string actionName, string? plcName, CancellationToken cancellationToken);
+
     /// <summary>Delete a property (and its Get/Set accessors) from a POU.</summary>
     Task<Result> DeletePropertyAsync(string pouName, string propertyName, string? plcName, CancellationToken cancellationToken);
 

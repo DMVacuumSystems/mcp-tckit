@@ -97,6 +97,10 @@ public sealed class XmlProjectWriter : IProjectWriter, IDisposable
         string pouName, string methodName, string? plcName, CancellationToken cancellationToken)
         => RunAsync(cancellationToken, () => XmlProjectAuthor.DeleteMethod(Context(plcName), pouName, methodName));
 
+    public Task<Result> DeleteActionAsync(
+        string pouName, string actionName, string? plcName, CancellationToken cancellationToken)
+        => RunAsync(cancellationToken, () => XmlProjectAuthor.DeleteAction(Context(plcName), pouName, actionName));
+
     public Task<Result> DeletePropertyAsync(
         string pouName, string propertyName, string? plcName, CancellationToken cancellationToken)
         => RunAsync(cancellationToken, () => XmlProjectAuthor.DeleteProperty(Context(plcName), pouName, propertyName));

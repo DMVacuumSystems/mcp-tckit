@@ -106,6 +106,10 @@ public sealed class AutomationProjectWriter : IProjectWriter, IDisposable
         string pouName, string methodName, string? plcName, CancellationToken cancellationToken)
         => RunAsync(cancellationToken, session => ProjectAuthor.DeleteMethod(session, pouName, methodName, plcName));
 
+    public Task<Result> DeleteActionAsync(
+        string pouName, string actionName, string? plcName, CancellationToken cancellationToken)
+        => RunAsync(cancellationToken, session => ProjectAuthor.DeleteAction(session, pouName, actionName, plcName));
+
     public Task<Result> DeletePropertyAsync(
         string pouName, string propertyName, string? plcName, CancellationToken cancellationToken)
         => RunAsync(cancellationToken, session => ProjectAuthor.DeleteProperty(session, pouName, propertyName, plcName));

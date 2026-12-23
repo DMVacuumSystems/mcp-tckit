@@ -275,6 +275,23 @@ internal static partial class ProjectAuthor
         return Ok(("pou_name", pouName), ("method_name", methodName), ("plc_name", plc));
     }
 
+    public static Result DeleteAction(ITcSession session, string pouName, string actionName, string? plcName)
+    {
+        var (plc, sm) = Open(session, plcName);
+        var pou = LocateUnderFolder(PousFolder(sm, plc), pouName, "POU", plc);
+        var pouPath = pou.PathName;
+        var action = FindChild(pou, actionName);
+        if (action is null || action.PathName == pouPath || action.ItemType != TcKind.Action)
+        {
+            throw new InvalidOperationException($"Action '{actionName}' not found under POU '{pouName}'.");
+        }
+
+        // Re-resolve the POU fresh: FindChild navigated its subtree, which can stale the handle.
+        sm.LookupTreeItem(pouPath).DeleteChild(actionName);
+        session.Save();
+        return Ok(("pou_name", pouName), ("action_name", actionName), ("plc_name", plc));
+    }
+
     public static Result DeleteProperty(ITcSession session, string pouName, string propertyName, string? plcName)
     {
         var (plc, sm) = Open(session, plcName);

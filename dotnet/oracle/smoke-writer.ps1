@@ -144,6 +144,7 @@ Invoke-Verb 'delete-placeholder'        @('delete-placeholder', 'Tc3_Module', '-
 Invoke-Verb 'delete-library-reference'  @('delete-library-reference', $plc1, '--version', '*', '--distributor', 'Tc3 Project', '--plc', $plc2)
 Invoke-Verb 'delete-variable'           @('delete-variable', 'FB_Smoke', 'bEnable', '--plc', $plc1)
 Invoke-Verb 'delete-property'           @('delete-property', 'FB_Smoke', 'Value', '--plc', $plc1)
+Invoke-Verb 'delete-action'             @('delete-action', 'FB_Smoke', 'Stop', '--plc', $plc1)
 Invoke-Verb 'delete-method'             @('delete-method', 'FB_Smoke', 'Step', '--plc', $plc1)
 Invoke-Verb 'delete-dut'                @('delete-dut', 'ST_Smoke', '--plc', $plc1)
 Invoke-Verb 'delete-gvl'                @('delete-gvl', 'GVL_Smoke', '--plc', $plc1)

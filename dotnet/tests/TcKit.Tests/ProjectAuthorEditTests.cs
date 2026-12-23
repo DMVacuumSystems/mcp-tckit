@@ -162,4 +162,40 @@ public class ProjectAuthorEditTests
 
         Assert.Throws<InvalidOperationException>(() => ProjectAuthor.DeleteMethod(session, "FB_X", "Nope", null));
     }
+
+    [Fact]
+    public void DeleteAction_RemovesOnlyThatAction()
+    {
+        var (session, pous) = WithFb();
+        ProjectAuthor.AddAction(session, "FB_X", "A_Reset", "", null);
+        ProjectAuthor.AddAction(session, "FB_X", "A_Stop", "", null);
+
+        var result = ProjectAuthor.DeleteAction(session, "FB_X", "A_Reset", null);
+
+        var fb = ChildNamed(pous, "FB_X");
+        Assert.Null(fb.FindDirect("A_Reset"));
+        Assert.NotNull(fb.FindDirect("A_Stop"));
+        Assert.Equal("A_Reset", result.Details["action_name"]);
+    }
+
+    [Fact]
+    public void DeleteAction_OnMethod_ThrowsAndKeepsTheMethod()
+    {
+        var (session, pous) = WithFb();
+        ProjectAuthor.AddMethod(session, "FB_X", "M_Run", "METHOD M_Run : BOOL", null);
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => ProjectAuthor.DeleteAction(session, "FB_X", "M_Run", null));
+
+        Assert.Contains("Action 'M_Run' not found", error.Message);
+        Assert.NotNull(ChildNamed(pous, "FB_X").FindDirect("M_Run"));
+    }
+
+    [Fact]
+    public void DeleteAction_UnknownItem_Throws()
+    {
+        var (session, _) = WithFb();
+
+        Assert.Throws<InvalidOperationException>(() => ProjectAuthor.DeleteAction(session, "FB_X", "Nope", null));
+    }
 }

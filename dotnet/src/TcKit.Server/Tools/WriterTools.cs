@@ -137,6 +137,12 @@ public sealed class WriterTools(IProjectWriter writer, IPermissionGate gate)
         string pouName, string methodName, string plcName = "", CancellationToken cancellationToken = default)
         => Run(() => writer.DeleteMethodAsync(pouName, methodName, Optional(plcName), cancellationToken));
 
+    [McpServerTool(Name = "DeleteAction")]
+    [Description("Delete an action from a FUNCTION_BLOCK or PROGRAM. Refuses a member that is not an action.")]
+    public Task<string> DeleteAction(
+        string pouName, string actionName, string plcName = "", CancellationToken cancellationToken = default)
+        => Run(() => writer.DeleteActionAsync(pouName, actionName, Optional(plcName), cancellationToken));
+
     [McpServerTool(Name = "DeleteProperty")]
     [Description("Delete a property (and its Get/Set accessors) from a POU.")]
     public Task<string> DeleteProperty(

@@ -39,7 +39,7 @@ Each has a `...Patch(pouName, oldString, newString)` variant: an anchored edit t
 
 ## Delete
 
-`DeletePou`, `DeleteMethod`, `DeleteProperty`, `DeleteGvl`, `DeleteDut`, `DeleteVariable`, `DeleteFolder`. Guards where it matters: a PROGRAM still bound to a task is refused, and a non-empty folder needs `recursive=true`.
+`DeletePou`, `DeleteMethod`, `DeleteAction`, `DeleteProperty`, `DeleteGvl`, `DeleteDut`, `DeleteVariable`, `DeleteFolder`. Guards where it matters: a PROGRAM still bound to a task is refused, `DeleteAction` refuses a member that is not an action, and a non-empty folder needs `recursive=true`.
 
 ## Libraries and multi-PLC solutions
 

@@ -452,6 +452,36 @@ public sealed class XmlProjectWriterTests : IDisposable
     }
 
     [Fact]
+    public async Task DeleteAction_RemovesOnlyThatAction()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null, CancellationToken.None));
+        AssertOk(await _writer.AddActionAsync("FB_X", "A_Reset", "", null, CancellationToken.None));
+        AssertOk(await _writer.AddActionAsync("FB_X", "A_Stop", "", null, CancellationToken.None));
+
+        var result = await _writer.DeleteActionAsync("FB_X", "A_Reset", null, CancellationToken.None);
+
+        AssertOk(result);
+        Assert.Equal("A_Reset", result.Details["action_name"]);
+        var pou = TcFileParser.ParsePouFull(XmlScratch.PouPath(_root, "FB_X.TcPOU"));
+        Assert.Equal("A_Stop", Assert.Single(pou.Actions).Name);
+    }
+
+    [Fact]
+    public async Task DeleteAction_OnMethod_FailsAndKeepsTheMethod()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null, CancellationToken.None));
+        AssertOk(await _writer.AddMethodAsync("FB_X", "M_Run", "METHOD M_Run : BOOL", null, CancellationToken.None));
+
+        var result = await _writer.DeleteActionAsync("FB_X", "M_Run", null, CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains("Action 'M_Run' not found", result.Error);
+        Assert.Contains("<Method Name=\"M_Run\"", File.ReadAllText(XmlScratch.PouPath(_root, "FB_X.TcPOU")));
+    }
+
+    [Fact]
     public async Task DeleteProperty_ReportsRemovedAccessors()
     {
         await OpenAsync();
