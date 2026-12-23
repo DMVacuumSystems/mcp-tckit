@@ -285,6 +285,8 @@ $sequence = @(
     @{ Label = 'update-pou-declaration-patch';     Args = @('update-pou-declaration-patch', 'FB_Parity', 'bDone : BOOL;', 'bDone : BOOL; // done', '--plc', $plc) },
     @{ Label = 'update-pou-implementation-patch';  Args = @('update-pou-implementation-patch', 'FB_Parity', '+ 2;', '+ 3;', '--plc', $plc) },
     @{ Label = 'update-method-body-patch';         Args = @('update-method-body-patch', 'FB_Parity', 'Step', 'dt > 0.0', 'dt >= 0.0', '--plc', $plc) },
+    @{ Label = 'update-action-body';               Args = @('update-action-body', 'FB_Parity', 'Stop', 'nCount := 1;', '--plc', $plc) },
+    @{ Label = 'update-action-body-patch';         Args = @('update-action-body-patch', 'FB_Parity', 'Stop', ':= 1;', ':= 2;', '--plc', $plc) },
     @{ Label = 'add-library-placeholder';          Args = @('add-library-placeholder', 'Tc3_Module', 'Tc3_Module', '--distributor', 'Beckhoff Automation GmbH', '--plc', $plc) },
     # The splice deliberately runs BEFORE further automation verbs: their saves once dropped the
     # spliced block in CLI-per-verb usage (ParameterGuard state was process-only); the guard now

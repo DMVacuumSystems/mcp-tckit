@@ -175,6 +175,31 @@ internal static partial class ProjectAuthor
         return Ok(("pou_name", pouName), ("method_name", methodName), ("plc_name", plc));
     }
 
+    public static Result UpdateActionBody(ITcSession session, string pouName, string actionName, string code, string? plcName)
+    {
+        ActionRules.EnsureBodyOnly(code, actionName);
+        var (plc, sm) = Open(session, plcName);
+        var action = LocateAction(sm, plc, pouName, actionName);
+        if (!string.IsNullOrEmpty(code))
+        {
+            action.ImplementationText = code;
+        }
+
+        session.Save();
+        return Ok(("pou_name", pouName), ("action_name", actionName), ("plc_name", plc));
+    }
+
+    public static Result UpdateActionBodyPatch(
+        ITcSession session, string pouName, string actionName, string oldString, string newString, string? plcName)
+    {
+        var (plc, sm) = Open(session, plcName);
+        var action = LocateAction(sm, plc, pouName, actionName);
+        action.ImplementationText = PatchText.ApplyPatch(
+            action.ImplementationText, oldString, newString, $"{pouName}.{actionName}");
+        session.Save();
+        return Ok(("pou_name", pouName), ("action_name", actionName), ("plc_name", plc), ("replacements", 1));
+    }
+
     public static Result UpdatePouDeclarationPatch(
         ITcSession session, string pouName, string oldString, string newString, string? plcName)
     {
@@ -963,6 +988,18 @@ internal static partial class ProjectAuthor
         var pou = LocatePouUnderProject(sm, plc, pouName);
         return FindChild(pou, itemName)
             ?? throw new InvalidOperationException($"Item '{itemName}' not found on POU '{pouName}'.");
+    }
+
+    private static ITcTreeItem LocateAction(ITcSysManager sm, string plc, string pouName, string actionName)
+    {
+        var pou = LocatePouUnderProject(sm, plc, pouName);
+        var action = FindChild(pou, actionName);
+        if (action is null || action.ItemType != TcKind.Action)
+        {
+            throw new InvalidOperationException($"Action '{actionName}' not found under POU '{pouName}'.");
+        }
+
+        return action;
     }
 
     /// <summary>The POU's declaration-bearing item: the POU itself, or a named method/action under it.</summary>

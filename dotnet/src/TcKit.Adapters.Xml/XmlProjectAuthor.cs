@@ -191,6 +191,31 @@ internal static class XmlProjectAuthor
         return Ok(("pou_name", pouName), ("method_name", methodName), ("plc_name", ctx.PlcName));
     }
 
+    public static Result UpdateActionBody(SolutionContext ctx, string pouName, string actionName, string code)
+    {
+        ActionRules.EnsureBodyOnly(code, actionName);
+        var file = LoadPou(ctx, pouName);
+        var action = FindAction(file, pouName, actionName);
+        if (!string.IsNullOrEmpty(code))
+        {
+            file.SetImplementationOn(action, code);
+        }
+
+        file.Save();
+        return Ok(("pou_name", pouName), ("action_name", actionName), ("plc_name", ctx.PlcName));
+    }
+
+    public static Result UpdateActionBodyPatch(
+        SolutionContext ctx, string pouName, string actionName, string oldString, string newString)
+    {
+        var file = LoadPou(ctx, pouName);
+        var action = FindAction(file, pouName, actionName);
+        file.SetImplementationOn(
+            action, PatchText.ApplyPatch(file.ImplementationOf(action), oldString, newString, $"{pouName}.{actionName}"));
+        file.Save();
+        return Ok(("pou_name", pouName), ("action_name", actionName), ("plc_name", ctx.PlcName), ("replacements", 1));
+    }
+
     public static Result UpdatePouDeclarationPatch(SolutionContext ctx, string pouName, string oldString, string newString)
     {
         var file = LoadObject(ctx, pouName);
@@ -284,13 +309,7 @@ internal static class XmlProjectAuthor
     public static Result DeleteAction(SolutionContext ctx, string pouName, string actionName)
     {
         var file = LoadPou(ctx, pouName);
-        var member = file.FindMember(actionName);
-        if (member is null || member.LocalName != "Action")
-        {
-            throw new InvalidOperationException($"Action '{actionName}' not found under POU '{pouName}'.");
-        }
-
-        TcPlcObjectFile.RemoveMember(member);
+        TcPlcObjectFile.RemoveMember(FindAction(file, pouName, actionName));
         file.Save();
         return Ok(("pou_name", pouName), ("action_name", actionName), ("plc_name", ctx.PlcName));
     }
@@ -542,6 +561,17 @@ internal static class XmlProjectAuthor
     private static XmlElement FindItem(TcPlcObjectFile file, string pouName, string itemName)
         => file.FindMember(itemName)
             ?? throw new InvalidOperationException($"Item '{itemName}' not found on POU '{pouName}'.");
+
+    private static XmlElement FindAction(TcPlcObjectFile file, string pouName, string actionName)
+    {
+        var member = file.FindMember(actionName);
+        if (member is null || member.LocalName != "Action")
+        {
+            throw new InvalidOperationException($"Action '{actionName}' not found under POU '{pouName}'.");
+        }
+
+        return member;
+    }
 
     /// <summary>The declaration-bearing target: the container itself, or a named member under it.</summary>
     private static XmlElement? LocateDeclItem(TcPlcObjectFile file, string pouName, string? itemName)

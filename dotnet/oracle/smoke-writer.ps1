@@ -132,6 +132,8 @@ Invoke-Verb 'update-method-body'        @('update-method-body', 'FB_Smoke', 'Ste
 Invoke-Verb 'update-pou-declaration-patch'    @('update-pou-declaration-patch', 'FB_Smoke', 'bDone : BOOL;', 'bDone : BOOL; // done', '--plc', $plc1)
 Invoke-Verb 'update-pou-implementation-patch' @('update-pou-implementation-patch', 'FB_Smoke', '+ 2;', '+ 3;', '--plc', $plc1)
 Invoke-Verb 'update-method-body-patch'        @('update-method-body-patch', 'FB_Smoke', 'Step', 'dt > 0.0', 'dt >= 0.0', '--plc', $plc1)
+Invoke-Verb 'update-action-body'            @('update-action-body', 'FB_Smoke', 'Stop', 'nCount := 1;', '--plc', $plc1)
+Invoke-Verb 'update-action-body-patch'      @('update-action-body-patch', 'FB_Smoke', 'Stop', ':= 1;', ':= 2;', '--plc', $plc1)
 
 Write-Host "`n=== Library lane ===" -ForegroundColor Cyan
 Invoke-Verb 'save-plc-as-library'       @('save-plc-as-library', $libPath, '--overwrite', '--plc', $plc1)

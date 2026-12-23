@@ -34,6 +34,7 @@ Three tools need XAE machinery and fail with a clear error on the xml backend: `
 | `UpdatePouDeclaration(pouName, code)` | FB-level declaration block |
 | `UpdatePouImplementation(pouName, code)` | Cyclic body (statements only) |
 | `UpdateMethodBody(pouName, methodName, code)` | Full method/action/property source |
+| `UpdateActionBody(pouName, actionName, code)` | Action body (statements only, no ACTION header or VAR blocks); refuses a member that is not an action |
 
 Each has a `...Patch(pouName, oldString, newString)` variant: an anchored edit that replaces exactly one occurrence and fails if the anchor is missing or ambiguous. Prefer the patch for small edits; it can't clobber code you didn't look at.
 

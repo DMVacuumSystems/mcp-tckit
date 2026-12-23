@@ -82,6 +82,18 @@ public interface IProjectWriter
         string pouName, string methodName, string oldString, string newString, string? plcName,
         CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Replace an action's body. code is ST statements only, no ACTION header or VAR blocks;
+    /// refuses a member that is not an action.
+    /// </summary>
+    Task<Result> UpdateActionBodyAsync(
+        string pouName, string actionName, string code, string? plcName, CancellationToken cancellationToken);
+
+    /// <summary>Anchored single-occurrence replacement on an action's body.</summary>
+    Task<Result> UpdateActionBodyPatchAsync(
+        string pouName, string actionName, string oldString, string newString, string? plcName,
+        CancellationToken cancellationToken);
+
     /// <summary>Delete a POU; refuses a PROGRAM still bound to a task via a PouCall.</summary>
     Task<Result> DeletePouAsync(string name, string? plcName, CancellationToken cancellationToken);
 

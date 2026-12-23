@@ -452,6 +452,77 @@ public sealed class XmlProjectWriterTests : IDisposable
     }
 
     [Fact]
+    public async Task UpdateActionBody_ReplacesBodyAndReadsBack()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null, CancellationToken.None));
+        AssertOk(await _writer.AddActionAsync("FB_X", "A_Reset", "nCount := 0;", null, CancellationToken.None));
+
+        var result = await _writer.UpdateActionBodyAsync("FB_X", "A_Reset", "nCount := 1;", null, CancellationToken.None);
+
+        AssertOk(result);
+        Assert.Equal("A_Reset", result.Details["action_name"]);
+        var text = File.ReadAllText(XmlScratch.PouPath(_root, "FB_X.TcPOU"));
+        Assert.Contains("nCount := 1;", text);
+        Assert.DoesNotContain("nCount := 0;", text);
+        Assert.Equal("A_Reset", Assert.Single(TcFileParser.ParsePouFull(XmlScratch.PouPath(_root, "FB_X.TcPOU")).Actions).Name);
+    }
+
+    [Fact]
+    public async Task UpdateActionBody_CodeWithVarBlock_Fails()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null, CancellationToken.None));
+        AssertOk(await _writer.AddActionAsync("FB_X", "A_Reset", "", null, CancellationToken.None));
+
+        var result = await _writer.UpdateActionBodyAsync(
+            "FB_X", "A_Reset", "VAR\n  n : INT;\nEND_VAR\nn := 0;", null, CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains("ST statements only", result.Error);
+    }
+
+    [Fact]
+    public async Task UpdateActionBody_OnMethod_FailsAndKeepsTheMethod()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null, CancellationToken.None));
+        AssertOk(await _writer.AddMethodAsync("FB_X", "M_Run", "METHOD M_Run : BOOL\nM_Run := TRUE;", null, CancellationToken.None));
+
+        var result = await _writer.UpdateActionBodyAsync("FB_X", "M_Run", "M_Run := FALSE;", null, CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains("Action 'M_Run' not found", result.Error);
+        Assert.Contains("M_Run := TRUE;", File.ReadAllText(XmlScratch.PouPath(_root, "FB_X.TcPOU")));
+    }
+
+    [Fact]
+    public async Task UpdateActionBodyPatch_ReplacesSingleOccurrence()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null, CancellationToken.None));
+        AssertOk(await _writer.AddActionAsync("FB_X", "Inc", "nCount := nCount + 1;", null, CancellationToken.None));
+
+        var result = await _writer.UpdateActionBodyPatchAsync("FB_X", "Inc", "+ 1;", "+ 10;", null, CancellationToken.None);
+
+        AssertOk(result);
+        Assert.Contains("nCount := nCount + 10;", File.ReadAllText(XmlScratch.PouPath(_root, "FB_X.TcPOU")));
+    }
+
+    [Fact]
+    public async Task UpdateActionBodyPatch_OnMethod_Fails()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null, CancellationToken.None));
+        AssertOk(await _writer.AddMethodAsync("FB_X", "M_Run", "METHOD M_Run : BOOL\nM_Run := TRUE;", null, CancellationToken.None));
+
+        var result = await _writer.UpdateActionBodyPatchAsync("FB_X", "M_Run", "TRUE", "FALSE", null, CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains("Action 'M_Run' not found", result.Error);
+    }
+
+    [Fact]
     public async Task DeleteAction_RemovesOnlyThatAction()
     {
         await OpenAsync();
