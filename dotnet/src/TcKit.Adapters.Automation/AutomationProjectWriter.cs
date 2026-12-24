@@ -109,6 +109,18 @@ public sealed class AutomationProjectWriter : IProjectWriter, IDisposable
         => RunAsync(cancellationToken, session =>
             ProjectAuthor.UpdateActionBodyPatch(session, pouName, actionName, oldString, newString, plcName));
 
+    public Task<Result> UpdatePropertyBodyAsync(
+        string pouName, string propertyName, string? getterCode, string? setterCode, string? plcName,
+        CancellationToken cancellationToken)
+        => RunAsync(cancellationToken, session =>
+            ProjectAuthor.UpdatePropertyBody(session, pouName, propertyName, getterCode, setterCode, plcName));
+
+    public Task<Result> UpdatePropertyBodyPatchAsync(
+        string pouName, string propertyName, PropertyAccessor accessor, string oldString, string newString,
+        string? plcName, CancellationToken cancellationToken)
+        => RunAsync(cancellationToken, session => ProjectAuthor.UpdatePropertyBodyPatch(
+            session, pouName, propertyName, accessor, oldString, newString, plcName));
+
     public Task<Result> DeletePouAsync(string name, string? plcName, CancellationToken cancellationToken)
         => RunAsync(cancellationToken, session => ProjectAuthor.DeletePou(session, name, plcName));
 

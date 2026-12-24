@@ -231,6 +231,56 @@ internal static partial class ProjectAuthor
         return Ok(("pou_name", pouName), ("method_name", methodName), ("plc_name", plc), ("replacements", 1));
     }
 
+    public static Result UpdatePropertyBody(
+        ITcSession session, string pouName, string propertyName, string? getterCode, string? setterCode,
+        string? plcName)
+    {
+        var updates = PropertyRules.AccessorUpdates(propertyName, getterCode, setterCode);
+        var (plc, sm) = Open(session, plcName);
+        var propertyPath = LocateProperty(sm, plc, pouName, propertyName).PathName;
+
+        // Resolve every accessor before the first write, so a missing one cannot leave a half-applied update.
+        foreach (var (accessor, _) in updates)
+        {
+            LocateAccessor(sm, propertyPath, pouName, propertyName, accessor);
+        }
+
+        foreach (var (accessor, code) in updates)
+        {
+            SetSourceFromCode(LocateAccessor(sm, propertyPath, pouName, propertyName, accessor), code);
+        }
+
+        session.Save();
+        return Ok(("pou_name", pouName), ("property_name", propertyName), ("plc_name", plc));
+    }
+
+    public static Result UpdatePropertyBodyPatch(
+        ITcSession session, string pouName, string propertyName, PropertyAccessor accessor,
+        string oldString, string newString, string? plcName)
+    {
+        var (plc, sm) = Open(session, plcName);
+        var propertyPath = LocateProperty(sm, plc, pouName, propertyName).PathName;
+        var item = LocateAccessor(sm, propertyPath, pouName, propertyName, accessor);
+        var declaration = item.DeclarationText;
+        var implementation = item.ImplementationText;
+        var patched = PropertyRules.PatchAccessor(
+            declaration, implementation, oldString, newString, $"{pouName}.{propertyName}.{accessor}");
+        if (patched.Declaration != declaration)
+        {
+            item.DeclarationText = patched.Declaration;
+        }
+
+        if (patched.Implementation != implementation)
+        {
+            item.ImplementationText = patched.Implementation;
+        }
+
+        session.Save();
+        return Ok(
+            ("pou_name", pouName), ("property_name", propertyName), ("accessor", accessor.ToString()),
+            ("plc_name", plc), ("replacements", 1));
+    }
+
     public static Result AddVariable(
         ITcSession session, string pouName, string scope, string declaration, string? itemName, string? plcName)
     {
@@ -1001,6 +1051,27 @@ internal static partial class ProjectAuthor
 
         return action;
     }
+
+    private static ITcTreeItem LocateProperty(ITcSysManager sm, string plc, string pouName, string propertyName)
+    {
+        var property = FindChild(LocatePouUnderProject(sm, plc, pouName), propertyName)
+            ?? throw PropertyRules.PropertyNotFound(pouName, propertyName);
+        return property.ItemType switch
+        {
+            TcKind.Property => property,
+            TcKind.InterfaceProperty => throw PropertyRules.InterfacePropertyHasNoBody(pouName, propertyName),
+            _ => throw PropertyRules.PropertyNotFound(pouName, propertyName),
+        };
+    }
+
+    /// <summary>
+    /// Resolved from the property's path rather than a held handle: navigating elsewhere in the
+    /// tree invalidates live tree-item handles (see <see cref="Remove"/>).
+    /// </summary>
+    private static ITcTreeItem LocateAccessor(
+        ITcSysManager sm, string propertyPath, string pouName, string propertyName, PropertyAccessor accessor)
+        => DirectChild(sm.LookupTreeItem(propertyPath), accessor.ToString())
+            ?? throw PropertyRules.AccessorNotFound(pouName, propertyName, accessor);
 
     /// <summary>The POU's declaration-bearing item: the POU itself, or a named method/action under it.</summary>
     private static ITcTreeItem LocateDeclItem(ITcSysManager sm, string plc, string pouName, string? itemName)

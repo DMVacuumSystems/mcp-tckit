@@ -246,6 +246,47 @@ internal static class XmlProjectAuthor
         return Ok(("pou_name", pouName), ("method_name", methodName), ("plc_name", ctx.PlcName), ("replacements", 1));
     }
 
+    public static Result UpdatePropertyBody(
+        SolutionContext ctx, string pouName, string propertyName, string? getterCode, string? setterCode)
+    {
+        var updates = PropertyRules.AccessorUpdates(propertyName, getterCode, setterCode);
+        var file = LoadPou(ctx, pouName);
+        foreach (var (accessor, code) in updates)
+        {
+            var member = FindAccessor(file, pouName, propertyName, accessor);
+            SetMemberSource(file, member, $"{propertyName}.{accessor}", code);
+        }
+
+        file.Save();
+        return Ok(("pou_name", pouName), ("property_name", propertyName), ("plc_name", ctx.PlcName));
+    }
+
+    public static Result UpdatePropertyBodyPatch(
+        SolutionContext ctx, string pouName, string propertyName, PropertyAccessor accessor,
+        string oldString, string newString)
+    {
+        var file = LoadPou(ctx, pouName);
+        var member = FindAccessor(file, pouName, propertyName, accessor);
+        var declaration = file.DeclarationOf(member);
+        var implementation = file.ImplementationOf(member);
+        var patched = PropertyRules.PatchAccessor(
+            declaration, implementation, oldString, newString, $"{pouName}.{propertyName}.{accessor}");
+        if (patched.Declaration != declaration)
+        {
+            file.SetDeclarationOn(member, patched.Declaration);
+        }
+
+        if (patched.Implementation != implementation)
+        {
+            file.SetImplementationOn(member, patched.Implementation);
+        }
+
+        file.Save();
+        return Ok(
+            ("pou_name", pouName), ("property_name", propertyName), ("accessor", accessor.ToString()),
+            ("plc_name", ctx.PlcName), ("replacements", 1));
+    }
+
     public static Result AddVariable(SolutionContext ctx, string pouName, string scope, string declaration, string? itemName)
     {
         var file = LoadObject(ctx, pouName);
@@ -571,6 +612,24 @@ internal static class XmlProjectAuthor
         }
 
         return member;
+    }
+
+    private static XmlElement FindAccessor(
+        TcPlcObjectFile file, string pouName, string propertyName, PropertyAccessor accessor)
+    {
+        var property = file.FindMember(propertyName);
+        if (property is null || property.LocalName != "Property")
+        {
+            throw PropertyRules.PropertyNotFound(pouName, propertyName);
+        }
+
+        if (file.IsInterface)
+        {
+            throw PropertyRules.InterfacePropertyHasNoBody(pouName, propertyName);
+        }
+
+        return property.ChildNodes.OfType<XmlElement>().FirstOrDefault(e => e.LocalName == accessor.ToString())
+            ?? throw PropertyRules.AccessorNotFound(pouName, propertyName, accessor);
     }
 
     /// <summary>The declaration-bearing target: the container itself, or a named member under it.</summary>

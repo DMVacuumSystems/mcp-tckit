@@ -90,6 +90,91 @@ public class ProjectAuthorEditTests
         Assert.Contains("appears 2 times", ex.Message);
     }
 
+    private static (FakeSession Session, FakeTreeItem Fb) WithTwoProperties()
+    {
+        var (session, pous) = WithFb();
+        ProjectAuthor.AddProperty(session, "FB_X", "First", "INT", "First := nFirst;", "nFirst := First;", null);
+        ProjectAuthor.AddProperty(session, "FB_X", "Second", "INT", "Second := nSecond;", "nSecond := Second;", null);
+        return (session, ChildNamed(pous, "FB_X"));
+    }
+
+    [Fact]
+    public void UpdatePropertyBody_UpdatesOnlyTheNamedPropertysSuppliedAccessor()
+    {
+        var (session, fb) = WithTwoProperties();
+
+        var result = ProjectAuthor.UpdatePropertyBody(session, "FB_X", "Second", "Second := nSecond * 2;", null, null);
+
+        var second = ChildNamed(fb, "Second");
+        Assert.Equal("Second := nSecond * 2;", ChildNamed(second, "Get").ImplementationText);
+        Assert.Equal("nSecond := Second;", ChildNamed(second, "Set").ImplementationText);
+        Assert.Equal("", second.ImplementationText);
+        Assert.Equal("First := nFirst;", ChildNamed(ChildNamed(fb, "First"), "Get").ImplementationText);
+        Assert.Equal("Second", result.Details["property_name"]);
+    }
+
+    [Fact]
+    public void UpdatePropertyBody_WithVarBlock_ReplacesLocalsAndBody()
+    {
+        var (session, fb) = WithTwoProperties();
+
+        ProjectAuthor.UpdatePropertyBody(session, "FB_X", "First", null, "VAR\n  n : INT;\nEND_VAR\nnFirst := n;", null);
+
+        var setter = ChildNamed(ChildNamed(fb, "First"), "Set");
+        Assert.Equal("VAR\n  n : INT;\nEND_VAR", setter.DeclarationText);
+        Assert.Equal("nFirst := n;", setter.ImplementationText);
+    }
+
+    [Fact]
+    public void UpdatePropertyBody_MissingAccessor_ThrowsWithoutWritingTheOther()
+    {
+        var (session, pous) = WithFb();
+        ProjectAuthor.AddProperty(session, "FB_X", "P", "INT", "P := 1;", null, null);
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => ProjectAuthor.UpdatePropertyBody(session, "FB_X", "P", "P := 2;", "n := P;", null));
+
+        Assert.Contains("has no Set accessor", error.Message);
+        Assert.Equal("P := 1;", ChildNamed(ChildNamed(ChildNamed(pous, "FB_X"), "P"), "Get").ImplementationText);
+    }
+
+    [Fact]
+    public void UpdatePropertyBody_OnMethod_Throws()
+    {
+        var (session, _) = WithFb();
+        ProjectAuthor.AddMethod(session, "FB_X", "M", "METHOD M : BOOL\nM := TRUE;", null);
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => ProjectAuthor.UpdatePropertyBody(session, "FB_X", "M", "M := FALSE;", null, null));
+        Assert.Contains("Property 'M' not found", error.Message);
+    }
+
+    [Fact]
+    public void UpdatePropertyBody_OnInterface_Throws()
+    {
+        var (session, _, _) = FakeProject.Build("Plc");
+        ProjectAuthor.AddPou(session, "I_X", PouType.Interface, "INTERFACE I_X", "", null);
+        ProjectAuthor.AddProperty(session, "I_X", "P", "INT", "x", null, null);
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => ProjectAuthor.UpdatePropertyBody(session, "I_X", "P", "P := 1;", null, null));
+        Assert.Contains("belongs to interface", error.Message);
+    }
+
+    [Fact]
+    public void UpdatePropertyBodyPatch_PatchesOnlyTheRequestedAccessor()
+    {
+        var (session, fb) = WithTwoProperties();
+
+        var result = ProjectAuthor.UpdatePropertyBodyPatch(
+            session, "FB_X", "Second", PropertyAccessor.Set, "nSecond", "nOther", null);
+
+        var second = ChildNamed(fb, "Second");
+        Assert.Equal("nOther := Second;", ChildNamed(second, "Set").ImplementationText);
+        Assert.Equal("Second := nSecond;", ChildNamed(second, "Get").ImplementationText);
+        Assert.Equal(1, result.Details["replacements"]);
+    }
+
     [Fact]
     public void DeletePou_RemovesFunctionBlock()
     {
