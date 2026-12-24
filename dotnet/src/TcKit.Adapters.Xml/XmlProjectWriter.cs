@@ -100,6 +100,18 @@ public sealed class XmlProjectWriter : IProjectWriter, IDisposable
         => RunAsync(cancellationToken, () => XmlProjectAuthor.UpdateActionBodyPatch(
             Context(plcName), pouName, actionName, oldString, newString));
 
+    public Task<Result> UpdatePropertyBodyAsync(
+        string pouName, string propertyName, string? getterCode, string? setterCode, string? plcName,
+        CancellationToken cancellationToken)
+        => RunAsync(cancellationToken, () => XmlProjectAuthor.UpdatePropertyBody(
+            Context(plcName), pouName, propertyName, getterCode, setterCode));
+
+    public Task<Result> UpdatePropertyBodyPatchAsync(
+        string pouName, string propertyName, PropertyAccessor accessor, string oldString, string newString,
+        string? plcName, CancellationToken cancellationToken)
+        => RunAsync(cancellationToken, () => XmlProjectAuthor.UpdatePropertyBodyPatch(
+            Context(plcName), pouName, propertyName, accessor, oldString, newString));
+
     public Task<Result> DeletePouAsync(string name, string? plcName, CancellationToken cancellationToken)
         => RunAsync(cancellationToken, () => XmlProjectAuthor.DeletePou(Context(plcName), name));
 

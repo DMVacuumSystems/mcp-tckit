@@ -473,6 +473,18 @@ async Task<int> RunWriteVerb()
             return EmitResult(await writer.UpdateActionBodyPatchAsync(
                 pos[0], pos[1], Code(pos[2]), Code(pos[3]), Opt("plc"), ct).ConfigureAwait(false));
 
+        case "update-property-body" when pos.Length >= 2:
+            return EmitResult(await writer.UpdatePropertyBodyAsync(
+                pos[0], pos[1],
+                opt.TryGetValue("get", out var newGetter) ? Code(newGetter) : null,
+                opt.TryGetValue("set", out var newSetter) ? Code(newSetter) : null,
+                Opt("plc"), ct).ConfigureAwait(false));
+
+        case "update-property-body-patch" when pos.Length >= 5:
+            return EmitResult(await writer.UpdatePropertyBodyPatchAsync(
+                pos[0], pos[1], ParsePropertyAccessor(pos[2]), Code(pos[3]), Code(pos[4]), Opt("plc"), ct)
+                .ConfigureAwait(false));
+
         case "delete-pou" when pos.Length >= 1:
             return EmitResult(await writer.DeletePouAsync(pos[0], Opt("plc"), ct).ConfigureAwait(false));
 
@@ -635,6 +647,13 @@ static DutKind ParseDutKind(string value) => value.Trim().ToLowerInvariant() swi
     _ => throw new ArgumentException($"Unknown dutKind '{value}'."),
 };
 
+static PropertyAccessor ParsePropertyAccessor(string value) => value.Trim().ToLowerInvariant() switch
+{
+    "get" => PropertyAccessor.Get,
+    "set" => PropertyAccessor.Set,
+    _ => throw new ArgumentException($"Unknown accessor '{value}'."),
+};
+
 static IReadOnlyDictionary<string, object?> ParseWrites(string json)
 {
     var parsed = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, System.Text.Json.JsonElement>>(json)
@@ -718,6 +737,8 @@ static void PrintUsage()
     Console.WriteLine("  update-method-body-patch <pou> <method> <old> <new> [--plc <name>]");
     Console.WriteLine("  update-action-body <pou> <action> <code> [--plc <name>]");
     Console.WriteLine("  update-action-body-patch <pou> <action> <old> <new> [--plc <name>]");
+    Console.WriteLine("  update-property-body <pou> <prop> [--get <code>] [--set <code>] [--plc <name>]");
+    Console.WriteLine("  update-property-body-patch <pou> <prop> get|set <old> <new> [--plc <name>]");
     Console.WriteLine("  delete-pou | delete-gvl | delete-dut <name> [--plc <name>]");
     Console.WriteLine("  delete-method | delete-action | delete-property <pou> <name> [--plc <name>]");
     Console.WriteLine("  delete-folder <name> [--parent <p>] [--recursive] [--plc <name>]");

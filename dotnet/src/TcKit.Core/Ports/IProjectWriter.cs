@@ -65,7 +65,7 @@ public interface IProjectWriter
     Task<Result> UpdatePouImplementationAsync(
         string pouName, string code, string? plcName, CancellationToken cancellationToken);
 
-    /// <summary>Replace the full body (declaration + implementation) of a method, action, or property.</summary>
+    /// <summary>Replace the full body (declaration + implementation) of a method.</summary>
     Task<Result> UpdateMethodBodyAsync(
         string pouName, string methodName, string code, string? plcName, CancellationToken cancellationToken);
 
@@ -77,7 +77,7 @@ public interface IProjectWriter
     Task<Result> UpdatePouImplementationPatchAsync(
         string pouName, string oldString, string newString, string? plcName, CancellationToken cancellationToken);
 
-    /// <summary>Anchored single-occurrence replacement on a method/action/property's combined source.</summary>
+    /// <summary>Anchored single-occurrence replacement on a method's combined source.</summary>
     Task<Result> UpdateMethodBodyPatchAsync(
         string pouName, string methodName, string oldString, string newString, string? plcName,
         CancellationToken cancellationToken);
@@ -94,10 +94,24 @@ public interface IProjectWriter
         string pouName, string actionName, string oldString, string newString, string? plcName,
         CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Replace the Get and/or Set accessor source of an existing property (at least one). Each is the
+    /// accessor body, optionally preceded by a local VAR block (no PROPERTY header); without a VAR
+    /// block the accessor keeps its current locals. Never adds a missing accessor.
+    /// </summary>
+    Task<Result> UpdatePropertyBodyAsync(
+        string pouName, string propertyName, string? getterCode, string? setterCode, string? plcName,
+        CancellationToken cancellationToken);
+
+    /// <summary>Anchored single-occurrence replacement in one property accessor's locals or body.</summary>
+    Task<Result> UpdatePropertyBodyPatchAsync(
+        string pouName, string propertyName, PropertyAccessor accessor, string oldString, string newString,
+        string? plcName, CancellationToken cancellationToken);
+
     /// <summary>Delete a POU; refuses a PROGRAM still bound to a task via a PouCall.</summary>
     Task<Result> DeletePouAsync(string name, string? plcName, CancellationToken cancellationToken);
 
-    /// <summary>Delete a method or action from a POU.</summary>
+    /// <summary>Delete a method from a POU.</summary>
     Task<Result> DeleteMethodAsync(string pouName, string methodName, string? plcName, CancellationToken cancellationToken);
 
     /// <summary>Delete an action from a POU (refuses a member that is not an action).</summary>

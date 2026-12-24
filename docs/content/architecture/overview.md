@@ -41,7 +41,7 @@ dotnet/
 | Capability | Tools |
 |---|---|
 | [Reader](../capabilities/project-reader/overview.md) | `GetStructure`, `GetPouInterface`, `GetPouDeclaration`, `GetPouItem`, `GetGvl`, `GetDut` |
-| [Writer](../capabilities/project-writer/overview.md) | `OpenProject`, `CreateProject`, `AddPlcProject`, `AddPou`, `AddGvl`, `AddDut`, `AddMethod`, `AddAction`, `AddProperty`, `AddVariable`, `AddFolder`, `UpdatePouDeclaration`, `UpdatePouImplementation`, `UpdateMethodBody`, `UpdateActionBody` (+ `...Patch` variants), `Delete...` counterparts, `SavePlcAsLibrary`, `AddLibraryReference`, `AddLibraryPlaceholder`, `SetPlaceholderParameters`, `DeleteLibraryReference`, `DeletePlaceholder` |
+| [Writer](../capabilities/project-writer/overview.md) | `OpenProject`, `CreateProject`, `AddPlcProject`, `AddPou`, `AddGvl`, `AddDut`, `AddMethod`, `AddAction`, `AddProperty`, `AddVariable`, `AddFolder`, `UpdatePouDeclaration`, `UpdatePouImplementation`, `UpdateMethodBody`, `UpdateActionBody`, `UpdatePropertyBody` (+ `...Patch` variants), `Delete...` counterparts, `SavePlcAsLibrary`, `AddLibraryReference`, `AddLibraryPlaceholder`, `SetPlaceholderParameters`, `DeleteLibraryReference`, `DeletePlaceholder` |
 | [Build & deploy](../capabilities/build-runner/overview.md) | `Build`, `Deploy` |
 | [Testing](../capabilities/test-runner/overview.md) | `StartRuntime`, `RunTests`, `GetTestResults` |
 | [Hardware](../capabilities/hardware/overview.md) | `ListEtherCatMasters`, `GetEtherCatStatus`, `GetIpcHardware`, `ListAxes`, `GetAxisState`, `ReadSymbols`, `WriteSymbols`, `InvokeRpc`, `ScanHardware`, `ScaffoldHardwareCode`, `AddEtherCatMaster`, `AddEtherCatBox`, `DeleteIoDevice` |

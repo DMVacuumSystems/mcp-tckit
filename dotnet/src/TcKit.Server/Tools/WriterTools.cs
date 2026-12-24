@@ -97,8 +97,9 @@ public sealed class WriterTools(IProjectWriter writer, IPermissionGate gate)
         => Run(() => writer.UpdatePouImplementationAsync(pouName, code, Optional(plcName), cancellationToken));
 
     [McpServerTool(Name = "UpdateMethodBody")]
-    [Description("Replace the full body of a method, action, or property. code is the combined "
-        + "declaration + implementation, including the METHOD/ACTION/PROPERTY header and any VAR blocks.")]
+    [Description("Replace the full body of a method. code is the combined declaration + "
+        + "implementation, including the METHOD header and any VAR blocks. For a property's "
+        + "Get/Set code use UpdatePropertyBody.")]
     public Task<string> UpdateMethodBody(
         string pouName, string methodName, string code, string plcName = "", CancellationToken cancellationToken = default)
         => Run(() => writer.UpdateMethodBodyAsync(pouName, methodName, code, Optional(plcName), cancellationToken));
@@ -118,8 +119,9 @@ public sealed class WriterTools(IProjectWriter writer, IPermissionGate gate)
         => Run(() => writer.UpdatePouImplementationPatchAsync(pouName, oldString, newString, Optional(plcName), cancellationToken));
 
     [McpServerTool(Name = "UpdateMethodBodyPatch")]
-    [Description("Anchored edit on a method/action/property's combined source: replace the single "
-        + "occurrence of oldString with newString. Fails if oldString is missing or appears more than once.")]
+    [Description("Anchored edit on a method's combined source: replace the single "
+        + "occurrence of oldString with newString. Fails if oldString is missing or appears more than "
+        + "once.")]
     public Task<string> UpdateMethodBodyPatch(
         string pouName, string methodName, string oldString, string newString,
         string plcName = "", CancellationToken cancellationToken = default)
@@ -140,6 +142,28 @@ public sealed class WriterTools(IProjectWriter writer, IPermissionGate gate)
         string plcName = "", CancellationToken cancellationToken = default)
         => Run(() => writer.UpdateActionBodyPatchAsync(pouName, actionName, oldString, newString, Optional(plcName), cancellationToken));
 
+    [McpServerTool(Name = "UpdatePropertyBody")]
+    [Description("Replace the Get and/or Set code of an existing property. Supply getterCode and/or "
+        + "setterCode (at least one); an omitted accessor is left alone. Each is the accessor body, "
+        + "optionally preceded by a local VAR block, with no PROPERTY header; without a VAR block the "
+        + "accessor keeps its current locals. Fails if the property lacks the accessor, or belongs to "
+        + "an interface.")]
+    public Task<string> UpdatePropertyBody(
+        string pouName, string propertyName, string getterCode = "", string setterCode = "",
+        string plcName = "", CancellationToken cancellationToken = default)
+        => Run(() => writer.UpdatePropertyBodyAsync(
+            pouName, propertyName, Optional(getterCode), Optional(setterCode), Optional(plcName), cancellationToken));
+
+    [McpServerTool(Name = "UpdatePropertyBodyPatch")]
+    [Description("Anchored edit on one property accessor: replace the single occurrence of oldString "
+        + "with newString in its local VAR block or its body. accessor is get | set. Fails if oldString "
+        + "is missing, appears more than once, or spans both the VAR block and the body.")]
+    public Task<string> UpdatePropertyBodyPatch(
+        string pouName, string propertyName, string accessor, string oldString, string newString,
+        string plcName = "", CancellationToken cancellationToken = default)
+        => Run(() => writer.UpdatePropertyBodyPatchAsync(
+            pouName, propertyName, ParsePropertyAccessor(accessor), oldString, newString, Optional(plcName), cancellationToken));
+
     [McpServerTool(Name = "DeletePou")]
     [Description("Delete a POU (FB, function, program, or interface). Refuses a PROGRAM still bound "
         + "to a task; detach the task's PouCall first.")]
@@ -147,7 +171,7 @@ public sealed class WriterTools(IProjectWriter writer, IPermissionGate gate)
         => Run(() => writer.DeletePouAsync(name, Optional(plcName), cancellationToken));
 
     [McpServerTool(Name = "DeleteMethod")]
-    [Description("Delete a method or action from a POU.")]
+    [Description("Delete a method from a POU.")]
     public Task<string> DeleteMethod(
         string pouName, string methodName, string plcName = "", CancellationToken cancellationToken = default)
         => Run(() => writer.DeleteMethodAsync(pouName, methodName, Optional(plcName), cancellationToken));
@@ -313,6 +337,13 @@ public sealed class WriterTools(IProjectWriter writer, IPermissionGate gate)
         "enum" => DutKind.Enum,
         "union" => DutKind.Union,
         _ => throw new ArgumentException($"Unknown dutKind '{value}'. Use struct | enum | union."),
+    };
+
+    private static PropertyAccessor ParsePropertyAccessor(string value) => value.Trim().ToLowerInvariant() switch
+    {
+        "get" => PropertyAccessor.Get,
+        "set" => PropertyAccessor.Set,
+        _ => throw new ArgumentException($"Unknown accessor '{value}'. Use get | set."),
     };
 
     private async Task<string> Run(Func<Task<Result>> call)

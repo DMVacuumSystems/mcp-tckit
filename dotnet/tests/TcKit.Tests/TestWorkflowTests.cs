@@ -83,6 +83,8 @@ public sealed class TestWorkflowTests : IDisposable
         public Task<Result> UpdateMethodBodyPatchAsync(string pouName, string methodName, string oldString, string newString, string? plcName, CancellationToken ct) => Unused();
         public Task<Result> UpdateActionBodyAsync(string pouName, string actionName, string code, string? plcName, CancellationToken ct) => Unused();
         public Task<Result> UpdateActionBodyPatchAsync(string pouName, string actionName, string oldString, string newString, string? plcName, CancellationToken ct) => Unused();
+        public Task<Result> UpdatePropertyBodyAsync(string pouName, string propertyName, string? getterCode, string? setterCode, string? plcName, CancellationToken ct) => Unused();
+        public Task<Result> UpdatePropertyBodyPatchAsync(string pouName, string propertyName, PropertyAccessor accessor, string oldString, string newString, string? plcName, CancellationToken ct) => Unused();
         public Task<Result> DeletePouAsync(string name, string? plcName, CancellationToken ct) => Unused();
         public Task<Result> DeleteMethodAsync(string pouName, string methodName, string? plcName, CancellationToken ct) => Unused();
         public Task<Result> DeleteActionAsync(string pouName, string actionName, string? plcName, CancellationToken ct) => Unused();

@@ -371,6 +371,87 @@ public sealed class XmlProjectWriterTests : IDisposable
         Assert.Contains("Step := 2;", File.ReadAllText(XmlScratch.PouPath(_root, "FB_X.TcPOU")));
     }
 
+    private async Task AddFbWithTwoPropertiesAsync()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null, CancellationToken.None));
+        AssertOk(await _writer.AddPropertyAsync("FB_X", "First", "INT", "First := nFirst;", "nFirst := First;", null, CancellationToken.None));
+        AssertOk(await _writer.AddPropertyAsync("FB_X", "Second", "INT", "Second := nSecond;", "nSecond := Second;", null, CancellationToken.None));
+    }
+
+    private TcFileParser.PropertyPart ReadProperty(string name)
+        => TcFileParser.ParsePouFull(XmlScratch.PouPath(_root, "FB_X.TcPOU")).Properties.Single(p => p.Name == name);
+
+    [Fact]
+    public async Task UpdatePropertyBody_UpdatesOnlyTheNamedPropertysSuppliedAccessor()
+    {
+        await AddFbWithTwoPropertiesAsync();
+        var localsBefore = ReadProperty("Second").Get!.Declaration.Text;
+
+        AssertOk(await _writer.UpdatePropertyBodyAsync(
+            "FB_X", "Second", "Second := nSecond * 2;", null, null, CancellationToken.None));
+
+        var second = ReadProperty("Second");
+        Assert.Equal("Second := nSecond * 2;", second.Get!.Body.Text);
+        Assert.Equal(localsBefore, second.Get.Declaration.Text);
+        Assert.Equal("nSecond := Second;", second.Set!.Body.Text);
+        Assert.Equal("First := nFirst;", ReadProperty("First").Get!.Body.Text);
+    }
+
+    [Fact]
+    public async Task UpdatePropertyBody_MissingAccessor_FailsAndLeavesFileUntouched()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null, CancellationToken.None));
+        AssertOk(await _writer.AddPropertyAsync("FB_X", "P", "INT", "P := 1;", null, null, CancellationToken.None));
+
+        var result = await _writer.UpdatePropertyBodyAsync("FB_X", "P", "P := 2;", "n := P;", null, CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains("has no Set accessor", result.Error);
+        Assert.Equal("P := 1;", ReadProperty("P").Get!.Body.Text);
+    }
+
+    [Fact]
+    public async Task UpdatePropertyBody_OnInterface_Fails()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("I_X", PouType.Interface, "INTERFACE I_X", "", null, CancellationToken.None));
+        AssertOk(await _writer.AddPropertyAsync("I_X", "P", "INT", "x", null, null, CancellationToken.None));
+
+        var result = await _writer.UpdatePropertyBodyAsync("I_X", "P", "P := 1;", null, null, CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains("belongs to interface", result.Error);
+    }
+
+    [Fact]
+    public async Task UpdatePropertyBodyPatch_PatchesOnlyTheRequestedAccessor()
+    {
+        await AddFbWithTwoPropertiesAsync();
+
+        AssertOk(await _writer.UpdatePropertyBodyPatchAsync(
+            "FB_X", "Second", PropertyAccessor.Set, "nSecond", "nOther", null, CancellationToken.None));
+
+        var second = ReadProperty("Second");
+        Assert.Equal("nOther := Second;", second.Set!.Body.Text);
+        Assert.Equal("Second := nSecond;", second.Get!.Body.Text);
+    }
+
+    [Fact]
+    public async Task UpdatePropertyBodyPatch_OnMethod_Fails()
+    {
+        await OpenAsync();
+        AssertOk(await _writer.AddPouAsync("FB_X", PouType.FunctionBlock, "FUNCTION_BLOCK FB_X", "", null, CancellationToken.None));
+        AssertOk(await _writer.AddMethodAsync("FB_X", "M", "METHOD M : BOOL\nM := TRUE;", null, CancellationToken.None));
+
+        var result = await _writer.UpdatePropertyBodyPatchAsync(
+            "FB_X", "M", PropertyAccessor.Get, "TRUE", "FALSE", null, CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains("Property 'M' not found", result.Error);
+    }
+
     [Fact]
     public async Task AddVariable_CreatesScopeBlockAtConventionalRank()
     {

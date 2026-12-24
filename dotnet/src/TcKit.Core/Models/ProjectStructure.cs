@@ -18,6 +18,13 @@ public enum DutKind
     Alias,
 }
 
+/// <summary>The two accessors a property can carry; member names match TwinCAT's node names.</summary>
+public enum PropertyAccessor
+{
+    Get,
+    Set,
+}
+
 /// <summary>A POU entry in a project structure listing (metadata only, no code).</summary>
 public sealed record PouRef
 {

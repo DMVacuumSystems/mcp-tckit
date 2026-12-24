@@ -287,6 +287,8 @@ $sequence = @(
     @{ Label = 'update-method-body-patch';         Args = @('update-method-body-patch', 'FB_Parity', 'Step', 'dt > 0.0', 'dt >= 0.0', '--plc', $plc) },
     @{ Label = 'update-action-body';               Args = @('update-action-body', 'FB_Parity', 'Stop', 'nCount := 1;', '--plc', $plc) },
     @{ Label = 'update-action-body-patch';         Args = @('update-action-body-patch', 'FB_Parity', 'Stop', ':= 1;', ':= 2;', '--plc', $plc) },
+    @{ Label = 'update-property-body';             Args = @('update-property-body', 'FB_Parity', 'Value', '--get', 'Value := nCount * 2;', '--set', 'nCount := Value + 1;', '--plc', $plc) },
+    @{ Label = 'update-property-body-patch';       Args = @('update-property-body-patch', 'FB_Parity', 'Value', 'set', '+ 1;', '+ 2;', '--plc', $plc) },
     @{ Label = 'add-library-placeholder';          Args = @('add-library-placeholder', 'Tc3_Module', 'Tc3_Module', '--distributor', 'Beckhoff Automation GmbH', '--plc', $plc) },
     # The splice deliberately runs BEFORE further automation verbs: their saves once dropped the
     # spliced block in CLI-per-verb usage (ParameterGuard state was process-only); the guard now
